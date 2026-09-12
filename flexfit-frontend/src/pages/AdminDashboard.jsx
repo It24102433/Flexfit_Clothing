@@ -1,0 +1,609 @@
+import { useEffect, useState } from 'react';
+import {
+    Users, Package, ShoppingBag, RotateCcw,
+    Plus, Edit2, Trash2, X, Loader2, Save, Upload,
+} from 'lucide-react';
+import api, { uploadImage } from '../services/api';
+import Loader from '../components/Loader';
+import toast from 'react-hot-toast';
+
+const TABS = [
+    { id: 'users', label: 'Users', icon: Users },
+    { id: 'products', label: 'Products', icon: Package },
+    { id: 'orders', label: 'Orders', icon: ShoppingBag },
+    { id: 'returns', label: 'Returns', icon: RotateCcw },
+];
+
+export default function AdminDashboard() {
+    const [tab, setTab] = useState('users');
+    return (
+        <div className="max-w-7xl mx-auto px-4 py-8">
+            <h1 className="text-3xl font-bold mb-2">Admin Dashboard</h1>
+            <p className="text-gray-600 mb-6">Manage users, products, orders, and returns</p>
+
+            <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+                {TABS.map(({ id, label, icon: Icon }) => (
+                    <button
+                        key={id}
+                        onClick={() => setTab(id)}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition ${
+                            tab === id ? 'bg-brand-600 text-white' : 'bg-white border border-gray-200 hover:border-brand-400'
+                        }`}
+                    >
+                        <Icon size={16} /> {label}
+                    </button>
+                ))}
+            </div>
+
+            {tab === 'users' && <UsersTab />}
+            {tab === 'products' && <ProductsTab />}
+            {tab === 'orders' && <OrdersTab />}
+            {tab === 'returns' && <ReturnsTab />}
+        </div>
+    );
+}
+
+// ───────────── USERS TAB ─────────────
+function UsersTab() {
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [editing, setEditing] = useState(null);
+    const [creating, setCreating] = useState(false);
+
+    const load = async () => {
+        setLoading(true);
+        try {
+            const { data } = await api.get('/admin/users');
+            setUsers(data.users);
+        } finally { setLoading(false); }
+    };
+    useEffect(() => { load(); }, []);
+
+    const del = async (id, name) => {
+        if (!confirm(`Delete user "${name}"? This cannot be undone.`)) return;
+        try { await api.delete(`/admin/users/${id}`); toast.success('User deleted'); load(); }
+        catch { toast.error('Delete failed'); }
+    };
+
+    const save = async (form) => {
+        try {
+            if (form._id) await api.put(`/admin/users/${form._id}`, form);
+            else await api.post('/admin/users', form);
+            toast.success('Saved');
+            setEditing(null); setCreating(false); load();
+        } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+    };
+
+    if (loading) return <Loader />;
+
+    return (
+        <div className="card p-6">
+            <div className="flex justify-between mb-4">
+                <h2 className="font-bold text-lg">All Users ({users.length})</h2>
+                <button onClick={() => setCreating(true)} className="btn-primary flex items-center gap-2 text-sm">
+                    <Plus size={16} /> Add User
+                </button>
+            </div>
+
+            <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-gray-50 text-left">
+                    <tr>
+                        <th className="p-3">Name</th>
+                        <th className="p-3">Email</th>
+                        <th className="p-3">Role</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3">Created</th>
+                        <th className="p-3 text-right">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {users.map((u) => (
+                        <tr key={u._id} className="border-b hover:bg-gray-50">
+                            <td className="p-3 font-medium">{u.name}</td>
+                            <td className="p-3 text-gray-600">{u.email}</td>
+                            <td className="p-3">
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      u.role === 'admin' ? 'bg-purple-100 text-purple-700'
+                          : u.role === 'vendor' ? 'bg-blue-100 text-blue-700'
+                              : 'bg-gray-100 text-gray-700'
+                  }`}>{u.role}</span>
+                            </td>
+                            <td className="p-3">
+                  <span className={`text-xs ${u.isActive ? 'text-green-600' : 'text-red-500'}`}>
+                    {u.isActive ? '● Active' : '● Inactive'}
+                  </span>
+                            </td>
+                            <td className="p-3 text-gray-500">{new Date(u.createdAt).toLocaleDateString()}</td>
+                            <td className="p-3 text-right space-x-2">
+                                <button onClick={() => setEditing(u)} className="text-blue-600 hover:text-blue-800"><Edit2 size={16} /></button>
+                                <button onClick={() => del(u._id, u.name)} className="text-red-500 hover:text-red-700"><Trash2 size={16} /></button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
+
+            {(editing || creating) && (
+                <UserModal
+                    user={editing}
+                    onClose={() => { setEditing(null); setCreating(false); }}
+                    onSave={save}
+                />
+            )}
+        </div>
+    );
+}
+
+function UserModal({ user, onClose, onSave }) {
+    const [form, setForm] = useState(
+        user || { name: '', email: '', password: '', role: 'customer', isActive: true }
+    );
+    const [saving, setSaving] = useState(false);
+
+    const submit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        await onSave(form);
+        setSaving(false);
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+            <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+                <div className="flex justify-between mb-4">
+                    <h3 className="text-lg font-bold">{user ? 'Edit User' : 'Create User'}</h3>
+                    <button onClick={onClose}><X size={20} /></button>
+                </div>
+                <form onSubmit={submit} className="space-y-3">
+                    <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input-field" placeholder="Name" required />
+                    <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="input-field" placeholder="Email" required />
+                    <input type="password" value={form.password || ''} onChange={(e) => setForm({ ...form, password: e.target.value })} className="input-field" placeholder={user ? 'New password (blank = keep)' : 'Password'} required={!user} />
+                    <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="input-field">
+                        <option value="customer">Customer</option>
+                        <option value="vendor">Vendor</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
+                        Active
+                    </label>
+                    <button type="submit" disabled={saving} className="btn-primary w-full flex justify-center items-center gap-2">
+                        {saving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
+                        {saving ? 'Saving...' : 'Save'}
+                    </button>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+// ───────────── PRODUCTS TAB ─────────────
+function ProductsTab() {
+    const [products, setProducts] = useState([]);
+    const [vendors, setVendors] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [editing, setEditing] = useState(null);
+    const [creating, setCreating] = useState(false);
+
+    const load = async () => {
+        setLoading(true);
+        try {
+            const [p, u] = await Promise.all([
+                api.get('/admin/products'),
+                api.get('/admin/users'),
+            ]);
+            setProducts(p.data.products);
+            setVendors(u.data.users.filter((x) => x.role === 'vendor'));
+        } finally { setLoading(false); }
+    };
+    useEffect(() => { load(); }, []);
+
+    const del = async (id, name) => {
+        if (!confirm(`Delete "${name}"?`)) return;
+        try { await api.delete(`/admin/products/${id}`); toast.success('Deleted'); load(); }
+        catch { toast.error('Failed'); }
+    };
+
+    const save = async (form) => {
+        try {
+            if (form._id) {
+                await api.put(`/admin/products/${form._id}`, form);
+                toast.success('Product updated');
+            } else {
+                await api.post('/products', form);
+                toast.success('Product created');
+            }
+            setEditing(null); setCreating(false); load();
+        } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+    };
+
+    if (loading) return <Loader />;
+
+    return (
+        <div className="card p-6">
+            <div className="flex justify-between mb-4">
+                <h2 className="font-bold text-lg">All Products ({products.length})</h2>
+                <button onClick={() => setCreating(true)} className="btn-primary flex items-center gap-2 text-sm">
+                    <Plus size={16} /> Add Product
+                </button>
+            </div>
+
+            <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-gray-50 text-left">
+                    <tr>
+                        <th className="p-3">Image</th>
+                        <th className="p-3">Name</th>
+                        <th className="p-3">Vendor</th>
+                        <th className="p-3">Category</th>
+                        <th className="p-3">Price</th>
+                        <th className="p-3">Stock</th>
+                        <th className="p-3 text-right">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {products.map((p) => (
+                        <tr key={p._id} className="border-b hover:bg-gray-50">
+                            <td className="p-3"><img src={p.images?.[0]} alt="" className="w-12 h-14 object-cover rounded" /></td>
+                            <td className="p-3 font-medium">{p.name}</td>
+                            <td className="p-3 text-gray-600">{p.vendor?.storeName || '-'}</td>
+                            <td className="p-3">{p.category}</td>
+                            <td className="p-3">LKR {p.price.toLocaleString()}</td>
+                            <td className={`p-3 font-medium ${p.totalStock < 5 ? 'text-red-500' : ''}`}>{p.totalStock}</td>
+                            <td className="p-3 text-right space-x-2">
+                                <button onClick={() => setEditing(p)} className="text-blue-600 hover:text-blue-800"><Edit2 size={16} /></button>
+                                <button onClick={() => del(p._id, p.name)} className="text-red-500 hover:text-red-700"><Trash2 size={16} /></button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
+
+            {editing && (
+                <ProductEditModal product={editing} onClose={() => setEditing(null)} onSave={save} />
+            )}
+            {creating && (
+                <ProductCreateModal vendors={vendors} onClose={() => setCreating(false)} onSave={save} />
+            )}
+        </div>
+    );
+}
+
+function ProductEditModal({ product, onClose, onSave }) {
+    const [form, setForm] = useState({ ...product });
+    const [imageFile, setImageFile] = useState(null);
+    const [imagePreview, setImagePreview] = useState(product.images?.[0] || '');
+    const [uploading, setUploading] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    const handleFileChange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) return toast.error('Image must be under 5 MB');
+        setImageFile(file);
+        setImagePreview(URL.createObjectURL(file));
+    };
+
+    const submit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+            let imageUrl = form.images?.[0];
+            if (imageFile) {
+                setUploading(true);
+                imageUrl = await uploadImage(imageFile);
+                setUploading(false);
+            }
+            await onSave({ ...form, images: [imageUrl] });
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed');
+        } finally {
+            setSaving(false);
+            setUploading(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+            <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+                <div className="flex justify-between mb-4">
+                    <h3 className="text-lg font-bold">Edit Product</h3>
+                    <button onClick={onClose}><X size={20} /></button>
+                </div>
+                <form onSubmit={submit} className="space-y-3">
+                    <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input-field" required />
+                    <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field" rows="2" />
+                    <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} className="input-field" placeholder="Price (LKR)" required />
+
+                    <div>
+                        <label className="text-sm font-medium mb-1.5 block">Product Image</label>
+                        <div className="flex items-center gap-4">
+                            <label className="flex-1 cursor-pointer">
+                                <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                                <div className="border-2 border-dashed border-gray-300 hover:border-brand-500 rounded-lg p-4 flex items-center justify-center gap-2 text-gray-600 transition">
+                                    <Upload size={18} />
+                                    <span className="text-sm">{imageFile ? imageFile.name : 'Click to change'}</span>
+                                </div>
+                            </label>
+                            {imagePreview && (
+                                <img src={imagePreview} alt="Preview" className="w-20 h-24 object-cover rounded-lg border" />
+                            )}
+                        </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
+                        Active (visible in catalog)
+                    </label>
+                    <button type="submit" disabled={saving || uploading} className="btn-primary w-full flex justify-center items-center gap-2">
+                        {(saving || uploading) && <Loader2 className="animate-spin" size={18} />}
+                        {uploading ? 'Uploading...' : saving ? 'Saving...' : 'Save Changes'}
+                    </button>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+function ProductCreateModal({ vendors, onClose, onSave }) {
+    const CATEGORIES = ['Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Footwear', 'Accessories'];
+    const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+    const [form, setForm] = useState({
+        name: '', description: '', category: 'Tops', price: '', vendorId: '',
+    });
+    const [sizes, setSizes] = useState(SIZES.map((s) => ({ size: s, stock: 0 })));
+    const [imageFile, setImageFile] = useState(null);
+    const [imagePreview, setImagePreview] = useState('');
+    const [uploading, setUploading] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    const handleFileChange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) return toast.error('Image must be under 5 MB');
+        setImageFile(file);
+        setImagePreview(URL.createObjectURL(file));
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!form.vendorId) return toast.error('Please select a vendor');
+        setSaving(true);
+        try {
+            let imageUrl = 'https://via.placeholder.com/400x533?text=Product';
+            if (imageFile) {
+                setUploading(true);
+                imageUrl = await uploadImage(imageFile);
+                setUploading(false);
+            }
+            await onSave({
+                vendor: form.vendorId,
+                name: form.name,
+                description: form.description,
+                category: form.category,
+                price: Number(form.price),
+                images: [imageUrl],
+                colors: ['Black', 'White'],
+                sizes,
+            });
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed');
+        } finally {
+            setSaving(false);
+            setUploading(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+            <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+                <div className="flex justify-between mb-4">
+                    <h3 className="text-lg font-bold">Create Product</h3>
+                    <button onClick={onClose}><X size={20} /></button>
+                </div>
+
+                {vendors.length === 0 ? (
+                    <p className="text-gray-500 text-sm py-4">No vendors registered yet.</p>
+                ) : (
+                    <form onSubmit={handleSubmit} className="space-y-3">
+                        <div>
+                            <label className="text-sm font-medium mb-1.5 block">Vendor</label>
+                            <select value={form.vendorId} onChange={(e) => setForm({ ...form, vendorId: e.target.value })} className="input-field" required>
+                                <option value="">-- Select a vendor --</option>
+                                {vendors.map((v) => <option key={v._id} value={v._id}>{v.name} ({v.email})</option>)}
+                            </select>
+                        </div>
+
+                        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input-field" placeholder="Product name" required />
+                        <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field" rows="2" placeholder="Description" required />
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input-field">
+                                {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                            </select>
+                            <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="input-field" placeholder="Price (LKR)" required />
+                        </div>
+
+                        <div>
+                            <label className="text-sm font-medium mb-1.5 block">Product Image</label>
+                            <div className="flex items-center gap-4">
+                                <label className="flex-1 cursor-pointer">
+                                    <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                                    <div className="border-2 border-dashed border-gray-300 hover:border-brand-500 rounded-lg p-4 flex items-center justify-center gap-2 text-gray-600 transition">
+                                        <Upload size={18} />
+                                        <span className="text-sm">{imageFile ? imageFile.name : 'Click to choose image'}</span>
+                                    </div>
+                                </label>
+                                {imagePreview && (
+                                    <img src={imagePreview} alt="Preview" className="w-20 h-24 object-cover rounded-lg border" />
+                                )}
+                            </div>
+                            <p className="text-xs text-gray-500 mt-1">JPG, PNG, WEBP or GIF • Max 5 MB</p>
+                        </div>
+
+                        <div>
+                            <label className="text-sm font-medium mb-2 block">Stock by Size</label>
+                            <div className="grid grid-cols-3 gap-2">
+                                {sizes.map((s, i) => (
+                                    <div key={s.size}>
+                                        <label className="text-xs text-gray-500">{s.size}</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={s.stock}
+                                            onChange={(e) => {
+                                                const next = [...sizes];
+                                                next[i].stock = Number(e.target.value);
+                                                setSizes(next);
+                                            }}
+                                            className="input-field"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <button type="submit" disabled={saving || uploading} className="btn-primary w-full flex justify-center items-center gap-2">
+                            {(saving || uploading) && <Loader2 className="animate-spin" size={18} />}
+                            {uploading ? 'Uploading image...' : saving ? 'Creating...' : 'Create Product'}
+                        </button>
+                    </form>
+                )}
+            </div>
+        </div>
+    );
+}
+
+// ───────────── ORDERS TAB ─────────────
+function OrdersTab() {
+    const [orders, setOrders] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    const load = async () => {
+        setLoading(true);
+        try { const { data } = await api.get('/admin/orders'); setOrders(data.orders); }
+        finally { setLoading(false); }
+    };
+    useEffect(() => { load(); }, []);
+
+    const updateStatus = async (id, status) => {
+        try { await api.put(`/admin/orders/${id}`, { status }); toast.success('Updated'); load(); }
+        catch { toast.error('Failed'); }
+    };
+
+    const del = async (id, num) => {
+        if (!confirm(`Delete order ${num}?`)) return;
+        try { await api.delete(`/admin/orders/${id}`); toast.success('Deleted'); load(); }
+        catch { toast.error('Failed'); }
+    };
+
+    if (loading) return <Loader />;
+
+    return (
+        <div className="card p-6">
+            <h2 className="font-bold text-lg mb-4">All Orders ({orders.length})</h2>
+            <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-gray-50 text-left">
+                    <tr>
+                        <th className="p-3">Order #</th>
+                        <th className="p-3">Customer</th>
+                        <th className="p-3">Total</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3">Date</th>
+                        <th className="p-3 text-right">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {orders.map((o) => (
+                        <tr key={o._id} className="border-b hover:bg-gray-50">
+                            <td className="p-3 font-medium">{o.orderNumber}</td>
+                            <td className="p-3 text-gray-600">{o.user?.name}</td>
+                            <td className="p-3">LKR {o.totalPrice.toLocaleString()}</td>
+                            <td className="p-3">
+                                <select value={o.status} onChange={(e) => updateStatus(o._id, e.target.value)} className="input-field py-1 text-xs">
+                                    {['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((s) => <option key={s}>{s}</option>)}
+                                </select>
+                            </td>
+                            <td className="p-3 text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</td>
+                            <td className="p-3 text-right">
+                                <button onClick={() => del(o._id, o.orderNumber)} className="text-red-500"><Trash2 size={16} /></button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}
+
+// ───────────── RETURNS TAB ─────────────
+function ReturnsTab() {
+    const [returns, setReturns] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    const load = async () => {
+        setLoading(true);
+        try { const { data } = await api.get('/admin/returns'); setReturns(data.returns); }
+        finally { setLoading(false); }
+    };
+    useEffect(() => { load(); }, []);
+
+    const update = async (id, status) => {
+        try { await api.put(`/admin/returns/${id}`, { status }); toast.success('Updated'); load(); }
+        catch { toast.error('Failed'); }
+    };
+
+    const del = async (id, num) => {
+        if (!confirm(`Delete return ${num}?`)) return;
+        try { await api.delete(`/admin/returns/${id}`); toast.success('Deleted'); load(); }
+        catch { toast.error('Failed'); }
+    };
+
+    if (loading) return <Loader />;
+
+    return (
+        <div className="card p-6">
+            <h2 className="font-bold text-lg mb-4">All Returns ({returns.length})</h2>
+            <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-gray-50 text-left">
+                    <tr>
+                        <th className="p-3">Return #</th>
+                        <th className="p-3">Order</th>
+                        <th className="p-3">Customer</th>
+                        <th className="p-3">Reason</th>
+                        <th className="p-3">Refund</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3 text-right">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {returns.map((r) => (
+                        <tr key={r._id} className="border-b hover:bg-gray-50">
+                            <td className="p-3 font-medium">{r.returnNumber}</td>
+                            <td className="p-3 text-gray-600">{r.order?.orderNumber}</td>
+                            <td className="p-3">{r.user?.name}</td>
+                            <td className="p-3">{r.reason}</td>
+                            <td className="p-3">LKR {r.refundAmount?.toLocaleString()}</td>
+                            <td className="p-3">
+                                <select value={r.status} onChange={(e) => update(r._id, e.target.value)} className="input-field py-1 text-xs">
+                                    {['Requested', 'Approved', 'Rejected', 'In Transit', 'Received', 'Refunded'].map((s) => <option key={s}>{s}</option>)}
+                                </select>
+                            </td>
+                            <td className="p-3 text-right">
+                                <button onClick={() => del(r._id, r.returnNumber)} className="text-red-500"><Trash2 size={16} /></button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}

@@ -1,0 +1,46 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import Navbar from './components/Navbar';
+import CartDrawer from './components/CartDrawer';
+import ProtectedRoute from './components/ProtectedRoute';
+
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ProductList from './pages/ProductList';
+import Checkout from './pages/Checkout';
+import OrderSuccess from './pages/OrderSuccess';
+import MyOrders from './pages/MyOrders';
+import VendorDashboard from './pages/VendorDashboard';
+import Returns from './pages/Returns';
+import Cart from './pages/Cart';
+import AdminDashboard from './pages/AdminDashboard';
+
+export default function App() {
+    return (
+        <BrowserRouter>
+            <AuthProvider>
+                <CartProvider>
+                    <Toaster position="top-right" />
+                    <Navbar />
+                    <CartDrawer />
+                    <Routes>
+                        <Route path="/" element={<Home />} />
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/register" element={<Register />} />
+                        <Route path="/products" element={<ProductList />} />
+                        <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+                        <Route path="/order-success/:id" element={<ProtectedRoute><OrderSuccess /></ProtectedRoute>} />
+                        <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
+                        <Route path="/vendor" element={<ProtectedRoute roles={['vendor']}><VendorDashboard /></ProtectedRoute>} />
+                        <Route path="/returns" element={<ProtectedRoute><Returns /></ProtectedRoute>} />
+                        <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
+                        <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+                    </Routes>
+                </CartProvider>
+            </AuthProvider>
+        </BrowserRouter>
+    );
+}
