@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, User, LogOut, Menu, Store } from 'lucide-react';
+import { ShoppingBag, User, LogOut, Menu, Store, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useState } from 'react';
@@ -23,6 +23,13 @@ export default function Navbar() {
 
                     <div className="hidden md:flex items-center gap-6">
                         <Link to="/products" className="text-gray-700 hover:text-brand-600 font-medium transition">Shop</Link>
+                        <Link to="/mix-and-match" className="text-gray-700 hover:text-brand-600 font-medium transition flex items-center gap-1.5 group">
+                            <Sparkles size={16} className="text-brand-500 group-hover:scale-110 transition-transform" />
+                            <span>Mix & Match</span>
+                            <span className="bg-gradient-to-r from-brand-600 to-purple-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">
+                                Studio
+                            </span>
+                        </Link>
                         {user?.role === 'vendor' && (
                             <Link to="/vendor" className="text-gray-700 hover:text-brand-600 font-medium flex items-center gap-1">
                                 <Store size={16} /> Dashboard
@@ -74,9 +81,12 @@ export default function Navbar() {
 
                 {menuOpen && (
                     <div className="md:hidden py-4 border-t border-gray-200 flex flex-col gap-3">
-                        <Link to="/products" className="text-gray-700 font-medium">Shop</Link>
+                        <Link to="/products" className="text-gray-700 font-medium" onClick={() => setMenuOpen(false)}>Shop</Link>
+                        <Link to="/mix-and-match" className="text-brand-600 font-semibold flex items-center gap-1.5" onClick={() => setMenuOpen(false)}>
+                            <Sparkles size={16} /> Mix & Match Studio
+                        </Link>
                         {user?.role === 'vendor' && (
-                            <Link to="/vendor" className="text-gray-700 font-medium">Vendor Dashboard</Link>
+                            <Link to="/vendor" className="text-gray-700 font-medium" onClick={() => setMenuOpen(false)}>Vendor Dashboard</Link>
                         )}
                         {user?.role === 'admin' && (
                             <Link to="/admin" className="text-gray-700 font-medium">Admin</Link>

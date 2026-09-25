@@ -18,6 +18,7 @@ import VendorDashboard from './pages/VendorDashboard';
 import Returns from './pages/Returns';
 import Cart from './pages/Cart';
 import AdminDashboard from './pages/AdminDashboard';
+import MixAndMatch from './pages/MixAndMatch';
 
 export default function App() {
     return (
@@ -33,6 +34,8 @@ export default function App() {
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
                         <Route path="/products" element={<ProductList />} />
+                        <Route path="/mix-and-match" element={<MixAndMatch />} />
+                        <Route path="/outfit-builder" element={<MixAndMatch />} />
                         <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
                         <Route path="/order-success/:id" element={<ProtectedRoute><OrderSuccess /></ProtectedRoute>} />
                         <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />

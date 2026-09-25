@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Eye, Star } from 'lucide-react';
+import { Eye, Star, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import QuickViewModal from './QuickViewModal';
 
 export default function ProductCard({ product }) {
@@ -14,12 +15,20 @@ export default function ProductCard({ product }) {
                         alt={product.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <button
-                        onClick={() => setOpen(true)}
-                        className="absolute inset-x-4 bottom-4 opacity-0 group-hover:opacity-100 bg-white text-gray-900 py-2 rounded-lg font-medium text-sm flex items-center justify-center gap-2 shadow-lg transition-all"
-                    >
-                        <Eye size={16} /> Quick View
-                    </button>
+                    <div className="absolute inset-x-3 bottom-3 opacity-0 group-hover:opacity-100 flex flex-col gap-1.5 transition-all">
+                        <Link
+                            to={`/mix-and-match?item=${product._id}`}
+                            className="bg-gradient-to-r from-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white py-1.5 px-3 rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all"
+                        >
+                            <Sparkles size={14} /> Style in Mix & Match
+                        </Link>
+                        <button
+                            onClick={() => setOpen(true)}
+                            className="bg-white/95 hover:bg-white text-gray-900 py-1.5 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 shadow-md transition-all"
+                        >
+                            <Eye size={14} /> Quick View
+                        </button>
+                    </div>
                     {product.totalStock === 0 && (
                         <span className="absolute top-3 left-3 bg-red-500 text-white text-xs px-2 py-1 rounded">Out of Stock</span>
                     )}

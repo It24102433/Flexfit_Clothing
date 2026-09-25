@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
 import ProductCard from '../components/ProductCard';
 import Loader from '../components/Loader';
@@ -66,6 +67,28 @@ export default function ProductList() {
                         Filters {activeFilterCount > 0 && <span className="bg-brand-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{activeFilterCount}</span>}
                     </button>
                 </div>
+            </div>
+
+            {/* Virtual Mix & Match Banner */}
+            <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-brand-600 via-purple-600 to-indigo-600 text-white shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center flex-shrink-0 text-white">
+                        <Sparkles size={20} />
+                    </div>
+                    <div>
+                        <h3 className="font-bold text-sm sm:text-base leading-snug">Virtual Mix & Match Studio</h3>
+                        <p className="text-xs text-white/80 mt-0.5">
+                            Drag garments onto an interactive mannequin, verify color harmony, and assemble full outfits before purchasing!
+                        </p>
+                    </div>
+                </div>
+                <Link
+                    to="/mix-and-match"
+                    className="px-4 py-2 bg-white text-gray-900 hover:bg-gray-100 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap flex items-center gap-1.5"
+                >
+                    <Sparkles size={14} className="text-brand-600" />
+                    Open Studio
+                </Link>
             </div>
 
             {showFilters && (
