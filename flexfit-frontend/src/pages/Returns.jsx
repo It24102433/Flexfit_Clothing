@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PackageX, Plus, Loader2, X, Trash2 } from 'lucide-react';
+import { PackageX, Plus, Loader2, X, Trash2, Edit2, Save } from 'lucide-react';
 import api from '../services/api';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
@@ -19,6 +19,7 @@ export default function Returns() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showForm, setShowForm] = useState(false);
+    const [editing, setEditing] = useState(null);
 
     const load = async () => {
         setLoading(true);
@@ -84,10 +85,24 @@ export default function Returns() {
                   <span className={`px-3 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[r.status]}`}>
                     {r.status}
                   </span>
+                                    {/* Only allow edit/delete while Requested */}
                                     {r.status === 'Requested' && (
-                                        <button onClick={() => del(r._id)} className="text-red-500 hover:text-red-700">
-                                            <Trash2 size={16} />
-                                        </button>
+                                        <>
+                                            <button
+                                                onClick={() => setEditing(r)}
+                                                className="text-blue-600 hover:text-blue-800"
+                                                title="Edit"
+                                            >
+                                                <Edit2 size={16} />
+                                            </button>
+                                            <button
+                                                onClick={() => del(r._id)}
+                                                className="text-red-500 hover:text-red-700"
+                                                title="Cancel"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </>
                                     )}
                                 </div>
                             </div>
@@ -97,6 +112,11 @@ export default function Returns() {
                                 <p className="text-sm font-medium mt-2 text-brand-600">
                                     Refund: LKR {r.refundAmount?.toLocaleString()}
                                 </p>
+                                {r.status !== 'Requested' && (
+                                    <p className="text-xs text-gray-500 mt-2 italic">
+                                        This return has been processed — contact support for changes.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     ))}
@@ -110,10 +130,19 @@ export default function Returns() {
                     onSaved={() => { setShowForm(false); load(); }}
                 />
             )}
+
+            {editing && (
+                <ReturnEditModal
+                    returnItem={editing}
+                    onClose={() => setEditing(null)}
+                    onSaved={() => { setEditing(null); load(); }}
+                />
+            )}
         </div>
     );
 }
 
+// ─── Create Modal ─────────────────────────────
 function ReturnFormModal({ orders, onClose, onSaved }) {
     const [form, setForm] = useState({ order: '', reason: 'Sizing', description: '' });
     const [loading, setLoading] = useState(false);
@@ -153,19 +182,12 @@ function ReturnFormModal({ orders, onClose, onSaved }) {
                 </div>
 
                 {orders.length === 0 ? (
-                    <div className="text-center py-4">
-                        <p className="text-gray-500">You have no orders to return yet.</p>
-                    </div>
+                    <p className="text-gray-500 text-center py-4">You have no orders to return yet.</p>
                 ) : (
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
                             <label className="text-sm font-medium mb-1.5 block">Select Order</label>
-                            <select
-                                value={form.order}
-                                onChange={(e) => setForm({ ...form, order: e.target.value })}
-                                className="input-field"
-                                required
-                            >
+                            <select value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} className="input-field" required>
                                 <option value="">-- Choose an order --</option>
                                 {orders.map((o) => (
                                     <option key={o._id} value={o._id}>
@@ -176,34 +198,75 @@ function ReturnFormModal({ orders, onClose, onSaved }) {
                         </div>
                         <div>
                             <label className="text-sm font-medium mb-1.5 block">Reason</label>
-                            <select
-                                value={form.reason}
-                                onChange={(e) => setForm({ ...form, reason: e.target.value })}
-                                className="input-field"
-                            >
+                            <select value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="input-field">
                                 {REASONS.map((r) => <option key={r}>{r}</option>)}
                             </select>
                         </div>
                         <div>
                             <label className="text-sm font-medium mb-1.5 block">Description (optional)</label>
-                            <textarea
-                                value={form.description}
-                                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                                className="input-field"
-                                rows="3"
-                                placeholder="Tell us what happened..."
-                            />
+                            <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field" rows="3" placeholder="Tell us what happened..." />
                         </div>
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="btn-primary w-full flex justify-center items-center gap-2"
-                        >
+                        <button type="submit" disabled={loading} className="btn-primary w-full flex justify-center items-center gap-2">
                             {loading && <Loader2 className="animate-spin" size={18} />}
                             {loading ? 'Submitting...' : 'Submit Return'}
                         </button>
                     </form>
                 )}
+            </div>
+        </div>
+    );
+}
+
+// ─── Edit Modal ────────────────────────────────
+function ReturnEditModal({ returnItem, onClose, onSaved }) {
+    const [form, setForm] = useState({
+        reason: returnItem.reason,
+        description: returnItem.description || '',
+    });
+    const [loading, setLoading] = useState(false);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setLoading(true);
+        try {
+            await api.put(`/returns/${returnItem._id}`, form);
+            toast.success('Return updated');
+            onSaved();
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to update');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+            <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+                <div className="flex justify-between mb-4">
+                    <h2 className="text-xl font-bold">Edit Return</h2>
+                    <button onClick={onClose}><X size={20} /></button>
+                </div>
+
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-xs text-blue-800">
+                    You can edit this return while it's in <strong>Requested</strong> status. Once processed, contact support.
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                        <label className="text-sm font-medium mb-1.5 block">Reason</label>
+                        <select value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="input-field">
+                            {REASONS.map((r) => <option key={r}>{r}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label className="text-sm font-medium mb-1.5 block">Description</label>
+                        <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field" rows="3" />
+                    </div>
+                    <button type="submit" disabled={loading} className="btn-primary w-full flex justify-center items-center gap-2">
+                        {loading ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
+                        {loading ? 'Saving...' : 'Save Changes'}
+                    </button>
+                </form>
             </div>
         </div>
     );

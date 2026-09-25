@@ -5,6 +5,7 @@ import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
 import CartDrawer from './components/CartDrawer';
 import ProtectedRoute from './components/ProtectedRoute';
+import Chatbot from './components/Chatbot';
 
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -26,6 +27,7 @@ export default function App() {
                     <Toaster position="top-right" />
                     <Navbar />
                     <CartDrawer />
+                    <Chatbot />
                     <Routes>
                         <Route path="/" element={<Home />} />
                         <Route path="/login" element={<Login />} />

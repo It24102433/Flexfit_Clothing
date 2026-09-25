@@ -93,6 +93,13 @@ export default function OrderSuccess() {
                         <p className="font-mono">Transaction: {order.paymentResult.id}</p>
                     </div>
                 )}
+
+                {order.paymentMethod === 'cod' && (
+                    <div className="mt-4 pt-4 border-t text-sm text-yellow-700 font-medium">
+                        <p>🚚 Cash on Delivery selected.</p>
+                        <p className="text-xs text-gray-500 font-normal mt-1">Please keep the exact amount ready at the time of delivery.</p>
+                    </div>
+                )}
             </div>
 
             <div className="flex gap-3">

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, CreditCard, Loader2, ShoppingBag, Info, ShieldCheck } from 'lucide-react';
+import { MapPin, CreditCard, Loader2, ShoppingBag, Info, ShieldCheck, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -14,6 +14,7 @@ export default function Checkout() {
     const navigate = useNavigate();
 
     const [processing, setProcessing] = useState(false);
+    const [paymentMethod, setPaymentMethod] = useState('payhere');
     const [form, setForm] = useState({
         street: '', city: '', district: 'Colombo', postalCode: '',
     });
@@ -77,7 +78,7 @@ export default function Checkout() {
                 hash,
 
                 first_name: user.name?.split(' ')[0] || 'Customer',
-                last_name: user.name?.split(' ').slice(1).join(' ') || '',
+                last_name: user.name?.split(' ').slice(1).join(' ') || 'User',
                 email: user.email,
                 phone: user.phone || '0770000000',
                 address: form.street,
@@ -116,6 +117,29 @@ export default function Checkout() {
         }
     };
 
+    const handleCODPayment = async () => {
+        setProcessing(true);
+        try {
+            const orderRes = await api.post('/orders', {
+                shippingAddress: {
+                    street: form.street,
+                    city: form.city,
+                    district: form.district,
+                    postalCode: form.postalCode,
+                },
+                paymentMethod: 'cod',
+            });
+            const order = orderRes.data.order;
+            
+            clearCart();
+            toast.success('Order placed successfully!');
+            navigate(`/order-success/${order._id}`);
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to place order');
+            setProcessing(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!validate()) return;
@@ -123,7 +147,12 @@ export default function Checkout() {
             toast.error('Your cart is empty');
             return;
         }
-        await handlePayHerePayment();
+        
+        if (paymentMethod === 'payhere') {
+            await handlePayHerePayment();
+        } else {
+            await handleCODPayment();
+        }
     };
 
     if (!cart.items || cart.items.length === 0) {
@@ -196,23 +225,36 @@ export default function Checkout() {
                             <CreditCard size={20} className="text-brand-600" /> Payment Method
                         </h2>
 
-                        <div className="border-2 border-brand-500 bg-brand-50 rounded-lg p-4 flex items-center gap-3">
-                            <input type="radio" checked readOnly className="w-4 h-4" />
-                            <div className="flex-1">
-                                <p className="font-medium">PayHere</p>
-                                <p className="text-xs text-gray-500">Visa • Mastercard • Amex • eZ Cash • mCash • Genie • LankaQR</p>
-                            </div>
-                            <ShieldCheck className="text-brand-600" size={22} />
+                        <div className="space-y-3">
+                            <label className={`block border-2 rounded-lg p-4 flex items-center gap-3 cursor-pointer transition-colors ${paymentMethod === 'payhere' ? 'border-brand-500 bg-brand-50' : 'border-gray-200 hover:border-brand-300'}`}>
+                                <input type="radio" name="paymentMethod" value="payhere" checked={paymentMethod === 'payhere'} onChange={(e) => setPaymentMethod(e.target.value)} className="w-4 h-4 text-brand-600 focus:ring-brand-500" />
+                                <div className="flex-1">
+                                    <p className="font-medium">PayHere (Card / Online)</p>
+                                    <p className="text-xs text-gray-500">Visa • Mastercard • Amex • eZ Cash</p>
+                                </div>
+                                <ShieldCheck className={paymentMethod === 'payhere' ? "text-brand-600" : "text-gray-400"} size={22} />
+                            </label>
+
+                            <label className={`block border-2 rounded-lg p-4 flex items-center gap-3 cursor-pointer transition-colors ${paymentMethod === 'cod' ? 'border-brand-500 bg-brand-50' : 'border-gray-200 hover:border-brand-300'}`}>
+                                <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === 'cod'} onChange={(e) => setPaymentMethod(e.target.value)} className="w-4 h-4 text-brand-600 focus:ring-brand-500" />
+                                <div className="flex-1">
+                                    <p className="font-medium">Cash on Delivery</p>
+                                    <p className="text-xs text-gray-500">Pay with cash upon delivery</p>
+                                </div>
+                                <Truck className={paymentMethod === 'cod' ? "text-brand-600" : "text-gray-400"} size={22} />
+                            </label>
                         </div>
 
-                        <div className="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-3 flex gap-2 text-xs text-blue-800">
-                            <Info size={16} className="flex-shrink-0 mt-0.5" />
-                            <div>
-                                <p className="font-medium mb-1">🧪 Sandbox Mode</p>
-                                <p>Test card: <span className="font-mono">4123 4567 8912 3456</span></p>
-                                <p>Expiry: any future date • CVV: <span className="font-mono">123</span></p>
+                        {paymentMethod === 'payhere' && (
+                            <div className="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-3 flex gap-2 text-xs text-blue-800">
+                                <Info size={16} className="flex-shrink-0 mt-0.5" />
+                                <div>
+                                    <p className="font-medium mb-1">🧪 Sandbox Mode</p>
+                                    <p>Test card: <span className="font-mono">4916 2175 0161 1292</span></p>
+                                    <p>Expiry: any future date • CVV: <span className="font-mono">123</span></p>
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </div>
 
@@ -255,7 +297,11 @@ export default function Checkout() {
                                 </>
                             ) : (
                                 <>
-                                    <CreditCard size={18} /> Pay with PayHere
+                                    {paymentMethod === 'payhere' ? (
+                                        <><CreditCard size={18} /> Pay with PayHere</>
+                                    ) : (
+                                        <><Truck size={18} /> Place Order</>
+                                    )}
                                 </>
                             )}
                         </button>
