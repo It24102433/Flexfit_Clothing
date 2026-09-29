@@ -6,5 +6,6 @@ const { protect, authorize } = require('../middlewares/authMiddleware');
 router.post('/register', protect, authorize('vendor'), ctrl.registerVendor);
 router.get('/dashboard', protect, authorize('vendor'), ctrl.getVendorDashboard);
 router.put('/orders/:orderId/status', protect, authorize('vendor'), ctrl.updateOrderStatus);
+router.post('/report/email', protect, authorize('vendor'), ctrl.sendPerformanceReport);
 
 module.exports = router;

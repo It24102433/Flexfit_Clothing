@@ -3,6 +3,7 @@ import { X, ShoppingBag, Loader2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import SizeAdvisor from './SizeAdvisor';
 
 export default function QuickViewModal({ product, onClose }) {
     const [size, setSize] = useState('');
@@ -44,8 +45,17 @@ export default function QuickViewModal({ product, onClose }) {
                         <p className="text-sm text-gray-600 mt-4 line-clamp-3">{product.description}</p>
 
                         <div className="mt-6">
-                            <label className="text-sm font-medium text-gray-700 mb-2 block">Size</label>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex items-center justify-between mb-2">
+                                <label className="text-sm font-medium text-gray-700 block">Size</label>
+                            </div>
+                            <SizeAdvisor onRecommend={(recSize) => {
+                                const sizeExists = product.sizes?.some(s => s.size === recSize && s.stock > 0);
+                                if (sizeExists) {
+                                    setSize(recSize);
+                                    setQty(1);
+                                }
+                            }} />
+                            <div className="flex flex-wrap gap-2 mt-2">
                                 {product.sizes?.map((s) => (
                                     <button
                                         key={s.size}

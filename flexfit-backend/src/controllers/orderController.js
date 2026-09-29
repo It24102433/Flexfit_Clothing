@@ -1,6 +1,9 @@
 const Order = require('../models/Order');
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
+const Vendor = require('../models/Vendor');
+const User = require('../models/User');
+const sendEmail = require('../utils/sendEmail');
 
 exports.createOrder = async (req, res, next) => {
     try {
@@ -30,7 +33,33 @@ exports.createOrder = async (req, res, next) => {
             const product = await Product.findById(item.product);
             if (product) {
                 const s = product.sizes.find((x) => x.size === item.size);
-                if (s) s.stock = Math.max(0, s.stock - item.quantity);
+                if (s) {
+                    const oldStock = s.stock;
+                    s.stock = Math.max(0, s.stock - item.quantity);
+                    
+                    const threshold = product.lowStockThreshold || 5;
+                    if (oldStock >= threshold && s.stock < threshold) {
+                        // Notify vendor asynchronously
+                        (async () => {
+                            try {
+                                const vendor = await Vendor.findById(product.vendor);
+                                if (vendor) {
+                                    const user = await User.findById(vendor.user);
+                                    if (user && user.email) {
+                                        const message = `Hello ${vendor.storeName},\n\nThis is an automated notification that the stock for your product "${product.name}" (Size: ${s.size}) has dropped below the threshold of ${threshold} units. Current stock is ${s.stock} units.\n\nPlease log in to your vendor dashboard to replenish inventory before running out of stock.\n\nThank you,\nFlexfit Team`;
+                                        await sendEmail({
+                                            email: user.email,
+                                            subject: `Low Stock Alert: ${product.name}`,
+                                            message,
+                                        });
+                                    }
+                                }
+                            } catch (err) {
+                                console.error('Error sending low stock email:', err);
+                            }
+                        })();
+                    }
+                }
                 await product.save();
             }
         }

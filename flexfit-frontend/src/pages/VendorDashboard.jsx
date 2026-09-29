@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
     Package, DollarSign, ShoppingCart, Plus, Loader2,
-    Store, X, Edit2, Trash2, Save, Upload,
+    Store, X, Edit2, Trash2, Save, Upload, Mail
 } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import api, { uploadImage } from '../services/api';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
@@ -19,6 +20,7 @@ export default function VendorDashboard() {
     const [showAddProduct, setShowAddProduct] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null);
     const [showVendorSetup, setShowVendorSetup] = useState(false);
+    const [sendingReport, setSendingReport] = useState(false);
 
     const loadDashboard = async () => {
         setLoading(true);
@@ -57,6 +59,34 @@ export default function VendorDashboard() {
         } catch { toast.error('Delete failed'); }
     };
 
+    const sendReportEmail = async () => {
+        setSendingReport(true);
+        try {
+            await api.post('/vendors/report/email');
+            toast.success('Performance report sent to your email!');
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Failed to send report');
+        } finally {
+            setSendingReport(false);
+        }
+    };
+
+    const getChartData = () => {
+        if (!orders.length) return [];
+        const groups = {};
+        orders.forEach((o) => {
+            const date = new Date(o.createdAt).toLocaleDateString();
+            if (!groups[date]) groups[date] = 0;
+            groups[date] += o.totalPrice;
+        });
+        
+        return Object.keys(groups)
+            .reverse() // Orders are newest first, so reverse to show chronological order
+            .map((date) => ({ date, revenue: groups[date] }));
+    };
+    
+    const chartData = getChartData();
+
     if (loading) return <Loader />;
     if (showVendorSetup) return <VendorSetup onComplete={() => { setShowVendorSetup(false); loadDashboard(); }} />;
 
@@ -69,9 +99,15 @@ export default function VendorDashboard() {
                     </h1>
                     <p className="text-gray-600 mt-1">Vendor Dashboard</p>
                 </div>
-                <button onClick={() => setShowAddProduct(true)} className="btn-primary flex items-center gap-2">
-                    <Plus size={18} /> Add Product
-                </button>
+                <div className="flex gap-3">
+                    <button onClick={sendReportEmail} disabled={sendingReport} className="btn-secondary flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition">
+                        {sendingReport ? <Loader2 size={18} className="animate-spin" /> : <Mail size={18} />}
+                        Email Report
+                    </button>
+                    <button onClick={() => setShowAddProduct(true)} className="btn-primary flex items-center gap-2">
+                        <Plus size={18} /> Add Product
+                    </button>
+                </div>
             </div>
 
             <div className="grid md:grid-cols-4 gap-4 mb-8">
@@ -90,6 +126,23 @@ export default function VendorDashboard() {
                     </div>
                 ))}
             </div>
+
+            {chartData.length > 0 && (
+                <div className="card p-6 mb-8">
+                    <h2 className="font-bold text-lg mb-6">Revenue Over Time</h2>
+                    <div className="h-72 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={chartData}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                                <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 12 }} axisLine={false} tickLine={false} dy={10} />
+                                <YAxis tick={{ fill: '#6b7280', fontSize: 12 }} axisLine={false} tickLine={false} dx={-10} tickFormatter={(value) => `LKR ${value}`} />
+                                <Tooltip formatter={(value) => `LKR ${value.toLocaleString()}`} />
+                                <Line type="monotone" dataKey="revenue" stroke="#4f46e5" strokeWidth={3} dot={{ r: 4, fill: '#4f46e5', strokeWidth: 0 }} activeDot={{ r: 6, fill: '#4f46e5', stroke: '#fff', strokeWidth: 2 }} />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            )}
 
             <div className="card p-6 mb-8">
                 <h2 className="font-bold text-lg mb-4">My Products ({products.length})</h2>
