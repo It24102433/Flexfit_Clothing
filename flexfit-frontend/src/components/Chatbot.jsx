@@ -1,24 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Bot, User, Sparkles } from 'lucide-react';
-
-const mockResponses = [
-    { keywords: ['shipping', 'delivery', 'time', 'track'], response: "Standard shipping takes 3-5 business days. Express shipping is available for next-day delivery. You can track your order in the 'My Orders' section!" },
-    { keywords: ['return', 'refund', 'exchange'], response: "You can return any unworn item within 30 days of purchase. Visit the Returns page to initiate the process." },
-    { keywords: ['payment', 'payhere', 'card', 'cash', 'cod'], response: "We accept Visa, Mastercard, AMEX, and Cash on Delivery (COD) at checkout." },
-    { keywords: ['hello', 'hi', 'hey', 'help'], response: "Hello! I'm your FlexFit AI Assistant ✨ How can I help you today?" },
-    { keywords: ['size', 'fit', 'chart', 'measure'], response: "We have a detailed size chart on every product page. Our clothes generally fit true to size!" },
-    { keywords: ['product', 'clothes', 'items', 'have', 'sell'], response: "We sell a wide variety of premium athletic wear, including t-shirts, joggers, hoodies, and accessories. You can browse them on our Products page!" },
-    { keywords: ['shoes', 'sneakers', 'footwear'], response: "Currently, we focus on athletic apparel and do not carry shoes. But stay tuned, we might add footwear to our catalog in the future!" },
-    { keywords: ['discount', 'promo', 'sale', 'offer'], response: "We frequently run sales! Keep an eye on our homepage banner for the latest discount codes." }
-];
+import api from '../services/api';
+import QuickViewModal from './QuickViewModal';
 
 export default function Chatbot() {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState([
-        { text: "Hi! I'm the FlexFit AI Assistant ✨ How can I help you?", sender: 'bot' }
+        { text: "Hi! I'm the FlexFit AI Assistant ✨ I can recommend outfits, answer questions, and help you find exactly what you're looking for. How can I help you?", sender: 'bot' }
     ]);
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
+    const [selectedProduct, setSelectedProduct] = useState(null);
     const messagesEndRef = useRef(null);
 
     const scrollToBottom = () => {
@@ -29,29 +21,34 @@ export default function Chatbot() {
         scrollToBottom();
     }, [messages, isTyping]);
 
-    const handleSend = () => {
+    const handleSend = async () => {
         if (!input.trim()) return;
         
         const userMessage = input.trim();
-        setMessages(prev => [...prev, { text: userMessage, sender: 'user' }]);
+        const currentMessages = [...messages, { text: userMessage, sender: 'user' }];
+        setMessages(currentMessages);
         setInput('');
         setIsTyping(true);
 
-        // Simple Rule-Based AI Logic Simulation
-        setTimeout(() => {
-            const lowerInput = userMessage.toLowerCase();
-            let botResponse = "I'm sorry, I couldn't understand that. Could you try rephrasing? For complex issues, please contact our support team.";
-            
-            for (let rule of mockResponses) {
-                if (rule.keywords.some(keyword => lowerInput.includes(keyword))) {
-                    botResponse = rule.response;
-                    break;
-                }
-            }
+        try {
+            const { data } = await api.post('/chat', {
+                message: userMessage,
+                history: messages // pass previous messages for context
+            });
 
-            setMessages(prev => [...prev, { text: botResponse, sender: 'bot' }]);
+            setMessages([...currentMessages, { 
+                text: data.response, 
+                sender: 'bot',
+                products: data.products || []
+            }]);
+        } catch (err) {
+            setMessages([...currentMessages, { 
+                text: "I'm sorry, I'm having trouble connecting to my brain right now. Please make sure the GEMINI_API_KEY is configured in the backend .env file.", 
+                sender: 'bot' 
+            }]);
+        } finally {
             setIsTyping(false);
-        }, 1200); // 1.2s typing delay
+        }
     };
 
     return (
@@ -86,7 +83,25 @@ export default function Chatbot() {
                                     {msg.sender === 'user' ? <User size={16} /> : <Bot size={16} />}
                                 </div>
                                 <div className={`p-3 rounded-2xl text-sm shadow-sm ${msg.sender === 'user' ? 'bg-brand-600 text-white rounded-tr-sm' : 'bg-white border border-gray-100 text-gray-800 rounded-tl-sm'}`}>
-                                    {msg.text}
+                                    <div dangerouslySetInnerHTML={{ __html: msg.text.replace(/\n/g, '<br/>') }} />
+                                    
+                                    {msg.products && msg.products.length > 0 && (
+                                        <div className="mt-3 flex flex-col gap-2">
+                                            {msg.products.map(product => (
+                                                <div 
+                                                    key={product._id} 
+                                                    onClick={() => setSelectedProduct(product)}
+                                                    className="flex items-center gap-3 p-2 bg-gray-50 border border-gray-100 rounded-xl cursor-pointer hover:border-brand-300 hover:bg-brand-50 transition-colors"
+                                                >
+                                                    <img src={product.images?.[0]} alt={product.name} className="w-12 h-12 rounded-lg object-cover bg-white" />
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="font-semibold text-xs truncate text-gray-900">{product.name}</p>
+                                                        <p className="text-xs text-brand-600 font-bold">LKR {product.price?.toLocaleString()}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         ))}
@@ -128,6 +143,14 @@ export default function Chatbot() {
                         </form>
                     </div>
                 </div>
+            )}
+            
+            {/* Quick View Modal for Products Recommended in Chat */}
+            {selectedProduct && (
+                <QuickViewModal 
+                    product={selectedProduct} 
+                    onClose={() => setSelectedProduct(null)} 
+                />
             )}
         </>
     );

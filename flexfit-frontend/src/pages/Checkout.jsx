@@ -20,9 +20,38 @@ export default function Checkout() {
     });
     const [errors, setErrors] = useState({});
 
-    const shipping = subtotal > 5000 ? 0 : 350;
-    const tax = Number((subtotal * 0.08).toFixed(2));
-    const total = subtotal + shipping + tax;
+    const [promoCode, setPromoCode] = useState('');
+    const [appliedPromo, setAppliedPromo] = useState(null);
+    const [promoError, setPromoError] = useState('');
+    const [validatingPromo, setValidatingPromo] = useState(false);
+
+    const discount = appliedPromo ? appliedPromo.discountAmount : 0;
+    const subtotalAfterDiscount = Math.max(0, subtotal - discount);
+    const shipping = subtotalAfterDiscount > 5000 ? 0 : 350;
+    const tax = Number((subtotalAfterDiscount * 0.08).toFixed(2));
+    const total = subtotalAfterDiscount + shipping + tax;
+
+    const handleApplyPromo = async () => {
+        if (!promoCode.trim()) return;
+        setValidatingPromo(true);
+        setPromoError('');
+        try {
+            const res = await api.post('/promotions/validate', { code: promoCode });
+            setAppliedPromo(res.data.promotion);
+            toast.success('Promotion applied!');
+        } catch (err) {
+            setPromoError(err.response?.data?.message || 'Invalid code');
+            setAppliedPromo(null);
+        } finally {
+            setValidatingPromo(false);
+        }
+    };
+
+    const removePromo = () => {
+        setAppliedPromo(null);
+        setPromoCode('');
+        setPromoError('');
+    };
 
     const validate = () => {
         const e = {};
@@ -53,6 +82,7 @@ export default function Checkout() {
                     postalCode: form.postalCode,
                 },
                 paymentMethod: 'payhere',
+                promotionCode: appliedPromo ? appliedPromo.code : undefined,
             });
             const order = orderRes.data.order;
 
@@ -99,14 +129,26 @@ export default function Checkout() {
                 navigate(`/order-success/${order._id}`);
             };
 
-            window.payhere.onDismissed = () => {
+            window.payhere.onDismissed = async () => {
                 setProcessing(false);
                 toast.error('Payment cancelled');
+                try {
+                    await api.delete(`/orders/${order._id}`);
+                    toast.success('Cart restored');
+                } catch (err) {
+                    console.error('Failed to cancel order:', err);
+                }
             };
 
-            window.payhere.onError = (error) => {
+            window.payhere.onError = async (error) => {
                 setProcessing(false);
                 toast.error('Payment error: ' + error);
+                try {
+                    await api.delete(`/orders/${order._id}`);
+                    toast.success('Cart restored');
+                } catch (err) {
+                    console.error('Failed to cancel order:', err);
+                }
             };
 
             // 5. Start the payment popup
@@ -128,6 +170,7 @@ export default function Checkout() {
                     postalCode: form.postalCode,
                 },
                 paymentMethod: 'cod',
+                promotionCode: appliedPromo ? appliedPromo.code : undefined,
             });
             const order = orderRes.data.order;
             
@@ -276,8 +319,33 @@ export default function Checkout() {
                             ))}
                         </div>
 
+                        <div className="border-t pt-4 mb-4">
+                            <div className="flex gap-2">
+                                <input 
+                                    type="text" 
+                                    placeholder="Promo code" 
+                                    className="input-field py-2 text-sm" 
+                                    value={promoCode}
+                                    onChange={(e) => setPromoCode(e.target.value)}
+                                    disabled={!!appliedPromo}
+                                />
+                                {appliedPromo ? (
+                                    <button type="button" onClick={removePromo} className="btn-secondary py-2 px-3 text-sm text-red-500 border-red-200">Remove</button>
+                                ) : (
+                                    <button type="button" onClick={handleApplyPromo} disabled={validatingPromo} className="btn-secondary py-2 px-3 text-sm whitespace-nowrap">
+                                        {validatingPromo ? 'Checking...' : 'Apply'}
+                                    </button>
+                                )}
+                            </div>
+                            {promoError && <p className="text-red-500 text-xs mt-1">{promoError}</p>}
+                            {appliedPromo && <p className="text-green-600 text-xs mt-1">Discount applied: LKR {appliedPromo.discountAmount.toLocaleString()}</p>}
+                        </div>
+
                         <div className="border-t pt-4 space-y-2 text-sm">
                             <div className="flex justify-between"><span>Subtotal</span><span>LKR {subtotal.toLocaleString()}</span></div>
+                            {appliedPromo && (
+                                <div className="flex justify-between text-green-600"><span>Discount ({appliedPromo.code})</span><span>- LKR {appliedPromo.discountAmount.toLocaleString()}</span></div>
+                            )}
                             <div className="flex justify-between"><span>Shipping</span><span>{shipping === 0 ? 'FREE' : `LKR ${shipping}`}</span></div>
                             <div className="flex justify-between"><span>Tax (8%)</span><span>LKR {tax.toLocaleString()}</span></div>
                             <div className="border-t pt-2 mt-2 flex justify-between font-bold text-base">

@@ -167,3 +167,45 @@ exports.deleteProduct = async (req, res, next) => {
         next(err);
     }
 };
+
+// @desc    Create new review
+// @route   POST /api/products/:id/reviews
+exports.createProductReview = async (req, res, next) => {
+    try {
+        const { rating, comment, fitFeedback, photos } = req.body;
+
+        const product = await Product.findById(req.params.id);
+
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+
+        const alreadyReviewed = product.reviews.find(
+            (r) => r.user.toString() === req.user._id.toString()
+        );
+
+        if (alreadyReviewed) {
+            return res.status(400).json({ message: 'Product already reviewed' });
+        }
+
+        const review = {
+            user: req.user._id,
+            name: req.user.name,
+            rating: Number(rating),
+            comment,
+            fitFeedback,
+            photos: photos || [],
+        };
+
+        product.reviews.push(review);
+        product.numReviews = product.reviews.length;
+        product.ratings =
+            product.reviews.reduce((acc, item) => item.rating + acc, 0) /
+            product.reviews.length;
+
+        await product.save();
+        res.status(201).json({ success: true, message: 'Review added' });
+    } catch (err) {
+        next(err);
+    }
+};

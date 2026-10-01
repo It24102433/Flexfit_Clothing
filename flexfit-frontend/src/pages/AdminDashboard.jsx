@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
     Users, Package, ShoppingBag, RotateCcw,
-    Plus, Edit2, Trash2, X, Loader2, Save, Upload,
+    Plus, Edit2, Trash2, X, Loader2, Save, Upload, Tag
 } from 'lucide-react';
 import api, { uploadImage } from '../services/api';
 import Loader from '../components/Loader';
@@ -12,7 +12,10 @@ const TABS = [
     { id: 'products', label: 'Products', icon: Package },
     { id: 'orders', label: 'Orders', icon: ShoppingBag },
     { id: 'returns', label: 'Returns', icon: RotateCcw },
+    { id: 'promotions', label: 'Promotions', icon: Tag },
 ];
+
+import PromotionsTab from '../components/PromotionsTab';
 
 export default function AdminDashboard() {
     const [tab, setTab] = useState('users');
@@ -39,6 +42,7 @@ export default function AdminDashboard() {
             {tab === 'products' && <ProductsTab />}
             {tab === 'orders' && <OrdersTab />}
             {tab === 'returns' && <ReturnsTab />}
+            {tab === 'promotions' && <PromotionsTab />}
         </div>
     );
 }

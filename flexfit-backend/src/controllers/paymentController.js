@@ -100,13 +100,29 @@ exports.handleNotify = async (req, res, next) => {
             await order.save();
             console.log('✅ Order marked as paid:', order_id);
         } else if (status_code === '-1' || status_code === '-2') {
-            order.paymentResult = {
-                id: payment_id,
-                status: status_code === '-1' ? 'canceled' : 'failed',
-                updateTime: new Date().toISOString(),
-            };
-            await order.save();
-            console.log('❌ Payment failed/canceled:', order_id);
+            if (order.status !== 'Cancelled') {
+                order.paymentResult = {
+                    id: payment_id,
+                    status: status_code === '-1' ? 'canceled' : 'failed',
+                    updateTime: new Date().toISOString(),
+                };
+                order.status = 'Cancelled';
+                await order.save();
+
+                // Restore stock
+                const Product = require('../models/Product');
+                for (const item of order.items) {
+                    const product = await Product.findById(item.product);
+                    if (product) {
+                        const s = product.sizes.find(x => x.size === item.size);
+                        if (s) {
+                            s.stock += item.quantity;
+                        }
+                        await product.save();
+                    }
+                }
+                console.log('❌ Payment failed/canceled and stock restored:', order_id);
+            }
         }
 
         res.status(200).json({ success: true });

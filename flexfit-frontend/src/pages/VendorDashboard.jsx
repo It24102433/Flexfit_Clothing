@@ -7,6 +7,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import api, { uploadImage } from '../services/api';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
+import PromotionsTab from '../components/PromotionsTab';
 
 const CATEGORIES = ['Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Footwear', 'Accessories'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -192,7 +193,7 @@ export default function VendorDashboard() {
                 )}
             </div>
 
-            <div className="card p-6">
+            <div className="card p-6 mb-8">
                 <h2 className="font-bold text-lg mb-4">Recent Orders ({orders.length})</h2>
                 {orders.length === 0 ? (
                     <p className="text-gray-500 text-sm">No orders yet.</p>
@@ -215,6 +216,10 @@ export default function VendorDashboard() {
                         ))}
                     </div>
                 )}
+            </div>
+
+            <div className="mb-8">
+                <PromotionsTab />
             </div>
 
             {showAddProduct && (

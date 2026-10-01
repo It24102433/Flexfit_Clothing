@@ -16,5 +16,6 @@ router
     .delete(protect, authorize('vendor', 'admin'), ctrl.deleteProduct);
 
 router.patch('/:id/stock', protect, authorize('vendor', 'admin'), ctrl.updateStock);
+router.post('/:id/reviews', protect, ctrl.createProductReview);
 
 module.exports = router;

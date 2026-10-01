@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import SizeAdvisor from './SizeAdvisor';
+import ProductReviews from './ProductReviews';
 
 export default function QuickViewModal({ product, onClose }) {
     const [size, setSize] = useState('');
@@ -106,6 +107,8 @@ export default function QuickViewModal({ product, onClose }) {
                             {loading ? <Loader2 className="animate-spin" size={18} /> : <ShoppingBag size={18} />}
                             Add to Cart
                         </button>
+                        
+                        <ProductReviews productId={product._id} initialReviews={product.reviews || []} />
                     </div>
                 </div>
             </div>
