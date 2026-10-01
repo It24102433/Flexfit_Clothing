@@ -1,4 +1,4 @@
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { GoogleGenAI } = require('@google/genai');
 const Product = require('../models/Product');
 
 exports.handleChat = async (req, res, next) => {
@@ -6,21 +6,21 @@ exports.handleChat = async (req, res, next) => {
         const { message, history } = req.body;
 
         if (!process.env.GEMINI_API_KEY) {
-            return res.status(500).json({ 
-                success: false, 
+            return res.status(500).json({
+                success: false,
                 message: "Gemini API Key is missing. Please add GEMINI_API_KEY to your .env file."
             });
         }
 
-        const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        // 1. Initialize the new SDK client
+        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-        // Fetch products to give as context to the AI
+        // 2. Fetch products to give as context to the AI
         const products = await Product.find({ isActive: true })
             .select('name category price description')
-            .limit(50); // Limit to prevent context overflow
+            .limit(50);
 
-        const productContext = products.map(p => 
+        const productContext = products.map(p =>
             `ID: ${p._id} | Name: ${p.name} | Category: ${p.category} | Price: LKR ${p.price}`
         ).join('\n');
 
@@ -38,13 +38,16 @@ Example: "I highly recommend the Red Hoodie [PRODUCT:60d5ec493...]"
 Do NOT make up product IDs. If we don't have what they are looking for, politely let them know and suggest an alternative from the list.
 Keep your responses concise and readable.
 `;
-        // Convert history to Gemini format
+
+        // 3. Convert history to the new SDK format
         const formattedHistory = (history || []).map(msg => ({
             role: msg.sender === 'user' ? 'user' : 'model',
             parts: [{ text: msg.text }]
         }));
 
-        const chat = model.startChat({
+        // 4. Create the chat session using the new client
+        const chat = ai.chats.create({
+            model: 'gemini-3.8-flash',
             history: [
                 { role: 'user', parts: [{ text: systemPrompt }] },
                 { role: 'model', parts: [{ text: 'Understood. I will assist the user and recommend products using the [PRODUCT:id] format.' }] },
@@ -52,10 +55,11 @@ Keep your responses concise and readable.
             ]
         });
 
-        const result = await chat.sendMessage(message);
-        const textResponse = result.response.text();
+        // 5. Send the message and get the response
+        const result = await chat.sendMessage({ message });
+        const textResponse = result.text;
 
-        // Extract product IDs from the response
+        // 6. Extract product IDs from the response
         const productRegex = /\[PRODUCT:([a-zA-Z0-9]+)\]/g;
         let match;
         const recommendedIds = [];
@@ -69,7 +73,7 @@ Keep your responses concise and readable.
                 .populate('vendor', 'storeName logo');
         }
 
-        // Clean up the text response (remove the [PRODUCT:id] tags to make it look natural)
+        // 7. Clean up the text response
         const cleanText = textResponse.replace(productRegex, '').trim();
 
         res.json({

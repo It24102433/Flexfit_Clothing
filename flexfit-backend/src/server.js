@@ -38,6 +38,7 @@ app.use('/api/upload', require('./routes/uploadRoutes'));
 app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/promotions', require('./routes/promotionRoutes'));
 app.use('/api/chat', require('./routes/chatbotRoutes'));
+app.use('/api/wishlists', require('./routes/wishlistRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);

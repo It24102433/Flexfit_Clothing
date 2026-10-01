@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, User, LogOut, Menu, Store, Sparkles } from 'lucide-react';
+import { ShoppingBag, User, LogOut, Menu, Store, Sparkles, Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useState } from 'react';
@@ -22,8 +22,13 @@ export default function Navbar() {
                     </Link>
 
                     <div className="hidden md:flex items-center gap-6">
-                        <Link to="/products" className="text-gray-700 hover:text-brand-600 font-medium transition">Shop</Link>
-                        <Link to="/mix-and-match" className="text-gray-700 hover:text-brand-600 font-medium transition flex items-center gap-1.5 group">
+                        <Link to="/products" className="text-gray-700 hover:text-brand-600 font-medium transition">
+                            Shop
+                        </Link>
+                        <Link
+                            to="/mix-and-match"
+                            className="text-gray-700 hover:text-brand-600 font-medium transition flex items-center gap-1.5 group"
+                        >
                             <Sparkles size={16} className="text-brand-500 group-hover:scale-110 transition-transform" />
                             <span>Mix & Match</span>
                             <span className="bg-gradient-to-r from-brand-600 to-purple-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">
@@ -31,16 +36,41 @@ export default function Navbar() {
                             </span>
                         </Link>
                         {user?.role === 'vendor' && (
-                            <Link to="/vendor" className="text-gray-700 hover:text-brand-600 font-medium flex items-center gap-1">
+                            <Link
+                                to="/vendor"
+                                className="text-gray-700 hover:text-brand-600 font-medium flex items-center gap-1"
+                            >
                                 <Store size={16} /> Dashboard
                             </Link>
                         )}
                         {user?.role === 'admin' && (
-                            <Link to="/admin" className="text-gray-700 hover:text-brand-600 font-medium">Admin</Link>
+                            <Link to="/admin" className="text-gray-700 hover:text-brand-600 font-medium">
+                                Admin
+                            </Link>
                         )}
-                        {user && <Link to="/orders" className="text-gray-700 hover:text-brand-600 font-medium">Orders</Link>}
-                        {user && <Link to="/returns" className="text-gray-700 hover:text-brand-600 font-medium">Returns</Link>}
-                        {user && <Link to="/cart" className="text-gray-700 hover:text-brand-600 font-medium">Cart</Link>}
+                        {user && (
+                            <Link to="/orders" className="text-gray-700 hover:text-brand-600 font-medium">
+                                Orders
+                            </Link>
+                        )}
+                        {user && (
+                            <Link
+                                to="/wishlist"
+                                className="text-gray-700 hover:text-brand-600 font-medium flex items-center gap-1"
+                            >
+                                <Heart size={16} /> Wishlists
+                            </Link>
+                        )}
+                        {user && (
+                            <Link to="/returns" className="text-gray-700 hover:text-brand-600 font-medium">
+                                Returns
+                            </Link>
+                        )}
+                        {user && (
+                            <Link to="/cart" className="text-gray-700 hover:text-brand-600 font-medium">
+                                Cart
+                            </Link>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -62,14 +92,21 @@ export default function Navbar() {
                                     <User size={16} className="text-gray-600" />
                                     <span className="text-sm font-medium">{user.name}</span>
                                 </div>
-                                <button onClick={logout} className="p-2 text-gray-600 hover:text-red-500 transition">
+                                <button
+                                    onClick={logout}
+                                    className="p-2 text-gray-600 hover:text-red-500 transition"
+                                >
                                     <LogOut size={18} />
                                 </button>
                             </div>
                         ) : (
                             <div className="hidden md:flex items-center gap-2">
-                                <Link to="/login" className="btn-secondary text-sm">Login</Link>
-                                <Link to="/register" className="btn-primary text-sm">Sign Up</Link>
+                                <Link to="/login" className="btn-secondary text-sm">
+                                    Login
+                                </Link>
+                                <Link to="/register" className="btn-primary text-sm">
+                                    Sign Up
+                                </Link>
                             </div>
                         )}
 
@@ -81,25 +118,100 @@ export default function Navbar() {
 
                 {menuOpen && (
                     <div className="md:hidden py-4 border-t border-gray-200 flex flex-col gap-3">
-                        <Link to="/products" className="text-gray-700 font-medium" onClick={() => setMenuOpen(false)}>Shop</Link>
-                        <Link to="/mix-and-match" className="text-brand-600 font-semibold flex items-center gap-1.5" onClick={() => setMenuOpen(false)}>
+                        <Link
+                            to="/products"
+                            className="text-gray-700 font-medium"
+                            onClick={() => setMenuOpen(false)}
+                        >
+                            Shop
+                        </Link>
+                        <Link
+                            to="/mix-and-match"
+                            className="text-brand-600 font-semibold flex items-center gap-1.5"
+                            onClick={() => setMenuOpen(false)}
+                        >
                             <Sparkles size={16} /> Mix & Match Studio
                         </Link>
                         {user?.role === 'vendor' && (
-                            <Link to="/vendor" className="text-gray-700 font-medium" onClick={() => setMenuOpen(false)}>Vendor Dashboard</Link>
+                            <Link
+                                to="/vendor"
+                                className="text-gray-700 font-medium"
+                                onClick={() => setMenuOpen(false)}
+                            >
+                                Vendor Dashboard
+                            </Link>
                         )}
                         {user?.role === 'admin' && (
-                            <Link to="/admin" className="text-gray-700 font-medium">Admin</Link>
+                            <Link
+                                to="/admin"
+                                className="text-gray-700 font-medium"
+                                onClick={() => setMenuOpen(false)}
+                            >
+                                Admin
+                            </Link>
                         )}
-                        {user && <Link to="/orders" className="text-gray-700 font-medium">Orders</Link>}
-                        {user && <Link to="/returns" className="text-gray-700 font-medium">Returns</Link>}
-                        {user && <Link to="/cart" className="text-gray-700 font-medium">Cart</Link>}
+                        {user && (
+                            <Link
+                                to="/orders"
+                                className="text-gray-700 font-medium"
+                                onClick={() => setMenuOpen(false)}
+                            >
+                                Orders
+                            </Link>
+                        )}
+                        {user && (
+                            <Link
+                                to="/wishlist"
+                                className="text-gray-700 font-medium flex items-center gap-1.5"
+                                onClick={() => setMenuOpen(false)}
+                            >
+                                <Heart size={16} /> Wishlists
+                            </Link>
+                        )}
+                        {user && (
+                            <Link
+                                to="/returns"
+                                className="text-gray-700 font-medium"
+                                onClick={() => setMenuOpen(false)}
+                            >
+                                Returns
+                            </Link>
+                        )}
+                        {user && (
+                            <Link
+                                to="/cart"
+                                className="text-gray-700 font-medium"
+                                onClick={() => setMenuOpen(false)}
+                            >
+                                Cart
+                            </Link>
+                        )}
                         {user ? (
-                            <button onClick={logout} className="text-left text-red-500 font-medium">Logout</button>
+                            <button
+                                onClick={() => {
+                                    setMenuOpen(false);
+                                    logout();
+                                }}
+                                className="text-left text-red-500 font-medium"
+                            >
+                                Logout
+                            </button>
                         ) : (
                             <>
-                                <Link to="/login" className="text-gray-700 font-medium">Login</Link>
-                                <Link to="/register" className="text-gray-700 font-medium">Sign Up</Link>
+                                <Link
+                                    to="/login"
+                                    className="text-gray-700 font-medium"
+                                    onClick={() => setMenuOpen(false)}
+                                >
+                                    Login
+                                </Link>
+                                <Link
+                                    to="/register"
+                                    className="text-gray-700 font-medium"
+                                    onClick={() => setMenuOpen(false)}
+                                >
+                                    Sign Up
+                                </Link>
                             </>
                         )}
                     </div>

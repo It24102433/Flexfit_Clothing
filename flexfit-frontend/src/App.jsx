@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { WishlistProvider } from './context/WishlistContext';
 import Navbar from './components/Navbar';
 import CartDrawer from './components/CartDrawer';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -19,32 +20,100 @@ import Returns from './pages/Returns';
 import Cart from './pages/Cart';
 import AdminDashboard from './pages/AdminDashboard';
 import MixAndMatch from './pages/MixAndMatch';
+import Wishlist from './pages/Wishlist';
+import PublicWishlist from './pages/PublicWishlist';
 
 export default function App() {
     return (
         <BrowserRouter>
             <AuthProvider>
-                <CartProvider>
-                    <Toaster position="top-right" />
-                    <Navbar />
-                    <CartDrawer />
-                    <Chatbot />
-                    <Routes>
-                        <Route path="/" element={<Home />} />
-                        <Route path="/login" element={<Login />} />
-                        <Route path="/register" element={<Register />} />
-                        <Route path="/products" element={<ProductList />} />
-                        <Route path="/mix-and-match" element={<MixAndMatch />} />
-                        <Route path="/outfit-builder" element={<MixAndMatch />} />
-                        <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-                        <Route path="/order-success/:id" element={<ProtectedRoute><OrderSuccess /></ProtectedRoute>} />
-                        <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
-                        <Route path="/vendor" element={<ProtectedRoute roles={['vendor']}><VendorDashboard /></ProtectedRoute>} />
-                        <Route path="/returns" element={<ProtectedRoute><Returns /></ProtectedRoute>} />
-                        <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
-                        <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminDashboard /></ProtectedRoute>} />
-                    </Routes>
-                </CartProvider>
+                <WishlistProvider>
+                    <CartProvider>
+                        <Toaster position="top-right" />
+                        <Navbar />
+                        <CartDrawer />
+                        <Chatbot />
+                        <Routes>
+                            <Route path="/" element={<Home />} />
+                            <Route path="/login" element={<Login />} />
+                            <Route path="/register" element={<Register />} />
+                            <Route path="/products" element={<ProductList />} />
+                            <Route path="/mix-and-match" element={<MixAndMatch />} />
+                            <Route path="/outfit-builder" element={<MixAndMatch />} />
+
+                            {/* Public — no auth required (friends can view shared links) */}
+                            <Route path="/wishlist/shared/:token" element={<PublicWishlist />} />
+
+                            {/* Protected — shopper only */}
+                            <Route
+                                path="/wishlist"
+                                element={
+                                    <ProtectedRoute>
+                                        <Wishlist />
+                                    </ProtectedRoute>
+                                }
+                            />
+                            <Route
+                                path="/checkout"
+                                element={
+                                    <ProtectedRoute>
+                                        <Checkout />
+                                    </ProtectedRoute>
+                                }
+                            />
+                            <Route
+                                path="/order-success/:id"
+                                element={
+                                    <ProtectedRoute>
+                                        <OrderSuccess />
+                                    </ProtectedRoute>
+                                }
+                            />
+                            <Route
+                                path="/orders"
+                                element={
+                                    <ProtectedRoute>
+                                        <MyOrders />
+                                    </ProtectedRoute>
+                                }
+                            />
+                            <Route
+                                path="/returns"
+                                element={
+                                    <ProtectedRoute>
+                                        <Returns />
+                                    </ProtectedRoute>
+                                }
+                            />
+                            <Route
+                                path="/cart"
+                                element={
+                                    <ProtectedRoute>
+                                        <Cart />
+                                    </ProtectedRoute>
+                                }
+                            />
+
+                            {/* Role-restricted */}
+                            <Route
+                                path="/vendor"
+                                element={
+                                    <ProtectedRoute roles={['vendor']}>
+                                        <VendorDashboard />
+                                    </ProtectedRoute>
+                                }
+                            />
+                            <Route
+                                path="/admin"
+                                element={
+                                    <ProtectedRoute roles={['admin']}>
+                                        <AdminDashboard />
+                                    </ProtectedRoute>
+                                }
+                            />
+                        </Routes>
+                    </CartProvider>
+                </WishlistProvider>
             </AuthProvider>
         </BrowserRouter>
     );
