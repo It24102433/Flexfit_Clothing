@@ -22,15 +22,27 @@ export default function Navbar() {
                     </Link>
 
                     <div className="hidden md:flex items-center gap-6">
-                        <Link to="/products" className="text-gray-700 hover:text-brand-600 font-medium transition">
+                        <Link
+                            to="/products"
+                            className="text-gray-700 hover:text-brand-600 font-medium transition"
+                        >
                             Shop
+                        </Link>
+                        <Link
+                            to="/about"
+                            className="text-gray-700 hover:text-brand-600 font-medium transition"
+                        >
+                            About
                         </Link>
                         <Link
                             to="/mix-and-match"
                             className="text-gray-700 hover:text-brand-600 font-medium transition flex items-center gap-1.5 group"
                         >
-                            <Sparkles size={16} className="text-brand-500 group-hover:scale-110 transition-transform" />
-                            <span>Mix & Match</span>
+                            <Sparkles
+                                size={16}
+                                className="text-brand-500 group-hover:scale-110 transition-transform"
+                            />
+                            <span>Mix &amp; Match</span>
                             <span className="bg-gradient-to-r from-brand-600 to-purple-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">
                                 Studio
                             </span>
@@ -44,12 +56,18 @@ export default function Navbar() {
                             </Link>
                         )}
                         {user?.role === 'admin' && (
-                            <Link to="/admin" className="text-gray-700 hover:text-brand-600 font-medium">
+                            <Link
+                                to="/admin"
+                                className="text-gray-700 hover:text-brand-600 font-medium"
+                            >
                                 Admin
                             </Link>
                         )}
                         {user && (
-                            <Link to="/orders" className="text-gray-700 hover:text-brand-600 font-medium">
+                            <Link
+                                to="/orders"
+                                className="text-gray-700 hover:text-brand-600 font-medium"
+                            >
                                 Orders
                             </Link>
                         )}
@@ -62,12 +80,18 @@ export default function Navbar() {
                             </Link>
                         )}
                         {user && (
-                            <Link to="/returns" className="text-gray-700 hover:text-brand-600 font-medium">
+                            <Link
+                                to="/returns"
+                                className="text-gray-700 hover:text-brand-600 font-medium"
+                            >
                                 Returns
                             </Link>
                         )}
                         {user && (
-                            <Link to="/cart" className="text-gray-700 hover:text-brand-600 font-medium">
+                            <Link
+                                to="/cart"
+                                className="text-gray-700 hover:text-brand-600 font-medium"
+                            >
                                 Cart
                             </Link>
                         )}
@@ -110,7 +134,10 @@ export default function Navbar() {
                             </div>
                         )}
 
-                        <button className="md:hidden p-2" onClick={() => setMenuOpen(!menuOpen)}>
+                        <button
+                            className="md:hidden p-2"
+                            onClick={() => setMenuOpen(!menuOpen)}
+                        >
                             <Menu size={22} />
                         </button>
                     </div>
@@ -126,11 +153,18 @@ export default function Navbar() {
                             Shop
                         </Link>
                         <Link
+                            to="/about"
+                            className="text-gray-700 font-medium"
+                            onClick={() => setMenuOpen(false)}
+                        >
+                            About
+                        </Link>
+                        <Link
                             to="/mix-and-match"
                             className="text-brand-600 font-semibold flex items-center gap-1.5"
                             onClick={() => setMenuOpen(false)}
                         >
-                            <Sparkles size={16} /> Mix & Match Studio
+                            <Sparkles size={16} /> Mix &amp; Match Studio
                         </Link>
                         {user?.role === 'vendor' && (
                             <Link

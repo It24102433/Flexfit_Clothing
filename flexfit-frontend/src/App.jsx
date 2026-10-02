@@ -24,6 +24,7 @@ import Wishlist from './pages/Wishlist';
 import PublicWishlist from './pages/PublicWishlist';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import About from './pages/About';
 
 export default function App() {
     return (
@@ -44,6 +45,7 @@ export default function App() {
                             <Route path="/outfit-builder" element={<MixAndMatch />} />
                             <Route path="/forgot-password" element={<ForgotPassword />} />
                             <Route path="/reset-password/:token" element={<ResetPassword />} />
+                            <Route path="/about" element={<About />} />
 
                             {/* Public — no auth required (friends can view shared links) */}
                             <Route path="/wishlist/shared/:token" element={<PublicWishlist />} />
