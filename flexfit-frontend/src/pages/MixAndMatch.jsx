@@ -1,43 +1,42 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { 
-    Sparkles, Undo2, Redo2, RefreshCw, Bookmark, Shirt, 
-    Palette, User, Sliders, ChevronRight, Eye, Check, X
+import {
+    Sparkles, Undo2, Redo2, Bookmark, Palette, X,
 } from 'lucide-react';
 import api from '../services/api';
-import { DEFAULT_GARMENTS, CURATED_PRESETS } from '../data/mixMatchData';
 import GarmentCatalog from '../components/mix-and-match/GarmentCatalog';
 import OutfitCanvas from '../components/mix-and-match/OutfitCanvas';
 import OutfitIntelligence from '../components/mix-and-match/OutfitIntelligence';
 import OutfitSummary from '../components/mix-and-match/OutfitSummary';
+import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
 
 export default function MixAndMatch() {
     const [searchParams] = useSearchParams();
     const initialGarmentId = searchParams.get('item');
 
-    // All available garments in wardrobe
-    const [garments, setGarments] = useState(DEFAULT_GARMENTS);
-    const [loadingProducts, setLoadingProducts] = useState(false);
+    // Real backend products only
+    const [garments, setGarments] = useState([]);
+    const [loadingProducts, setLoadingProducts] = useState(true);
 
     // Items active on the virtual canvas
     const [canvasGarments, setCanvasGarments] = useState([]);
     const [selectedItemId, setSelectedItemId] = useState(null);
 
-    // Studio Settings
-    const [canvasMode, setCanvasMode] = useState('mannequin'); // 'mannequin' | 'freeform'
-    const [canvasTheme, setCanvasTheme] = useState('studio'); // 'studio' | 'blush' | 'loft' | 'dark'
-    const [silhouetteType, setSilhouetteType] = useState('female'); // 'female' | 'male'
+    // Studio settings
+    const [canvasMode, setCanvasMode] = useState('mannequin');
+    const [canvasTheme, setCanvasTheme] = useState('studio');
+    const [silhouetteType, setSilhouetteType] = useState('female');
 
-    // History for Undo / Redo
+    // History for undo / redo
     const [history, setHistory] = useState([]);
     const [redoStack, setRedoStack] = useState([]);
 
-    // Saved Looks
+    // Saved looks
     const [savedLooks, setSavedLooks] = useState([]);
     const [showSavedModal, setShowSavedModal] = useState(false);
 
-    // Mobile Active Tab: 'wardrobe' | 'canvas' | 'stylist'
+    // Mobile tab
     const [mobileTab, setMobileTab] = useState('canvas');
 
     // Load saved looks from localStorage on mount
@@ -48,12 +47,14 @@ export default function MixAndMatch() {
         } catch { /* silent */ }
     }, []);
 
-    // Fetch real backend products and merge with curated styling cutouts
+    // Fetch backend products — this is the ONLY source of truth now
     useEffect(() => {
         const fetchBackendProducts = async () => {
             setLoadingProducts(true);
             try {
-                const { data } = await api.get('/products', { params: { limit: 40 } });
+                const { data } = await api.get('/products', {
+                    params: { limit: 60 },
+                });
                 if (data?.products?.length > 0) {
                     const formatted = data.products.map((p) => {
                         let defaultZone = 'tops';
@@ -63,7 +64,6 @@ export default function MixAndMatch() {
                         if (p.category === 'Footwear') defaultZone = 'footwear';
                         if (p.category === 'Accessories') defaultZone = 'accessories';
 
-                        // Default anatomical position
                         const defaultPos = {
                             tops: { x: 50, y: 32, scale: 1.0, zIndex: 20 },
                             bottoms: { x: 50, y: 58, scale: 1.0, zIndex: 15 },
@@ -79,9 +79,10 @@ export default function MixAndMatch() {
                             category: p.category,
                             price: p.price,
                             images: p.images || [],
-                            cutout: p.images?.[0] || 'https://via.placeholder.com/400x533?text=No+Image',
-                            colors: p.colors || ['Black'],
-                            colorHexes: { Black: '#000000' },
+                            cutout:
+                                p.images?.[0] ||
+                                'https://via.placeholder.com/400x533?text=No+Image',
+                            colors: p.colors || [],
                             sizes: p.sizes || [{ size: 'M', stock: 10 }],
                             defaultZone,
                             silhouettePos: defaultPos,
@@ -89,14 +90,12 @@ export default function MixAndMatch() {
                             description: p.description,
                         };
                     });
-
-                    // Deduplicate with default garments
-                    const existingNames = new Set(DEFAULT_GARMENTS.map((g) => g.name.toLowerCase()));
-                    const nonDuplicates = formatted.filter((p) => !existingNames.has(p.name.toLowerCase()));
-                    setGarments([...DEFAULT_GARMENTS, ...nonDuplicates]);
+                    setGarments(formatted);
+                } else {
+                    setGarments([]);
                 }
             } catch {
-                // Fallback to DEFAULT_GARMENTS already set
+                setGarments([]);
             } finally {
                 setLoadingProducts(false);
             }
@@ -105,17 +104,21 @@ export default function MixAndMatch() {
         fetchBackendProducts();
     }, []);
 
-    // Check if initial garment was requested via query param e.g. /mix-and-match?item=top-1
+    // Auto-add product if ?item=<id> was passed in the URL
     useEffect(() => {
         if (initialGarmentId && garments.length > 0) {
-            const found = garments.find((g) => g._id === initialGarmentId || g.name.toLowerCase().includes(initialGarmentId.toLowerCase()));
+            const found = garments.find(
+                (g) =>
+                    g._id === initialGarmentId ||
+                    g.name.toLowerCase().includes(initialGarmentId.toLowerCase())
+            );
             if (found && !canvasGarments.some((c) => c._id === found._id)) {
                 handleAddGarmentToCanvas(found);
             }
         }
     }, [initialGarmentId, garments]);
 
-    // Save history state for undo
+    // ── History ──────────────────────────────────────────────
     const pushHistory = (newCanvas) => {
         setHistory((prev) => [...prev.slice(-15), canvasGarments]);
         setRedoStack([]);
@@ -138,9 +141,8 @@ export default function MixAndMatch() {
         setCanvasGarments(next);
     };
 
-    // Add garment to canvas (handles replacing category or anatomical zone)
+    // ── Add garment to canvas ────────────────────────────────
     const handleAddGarmentToCanvas = (garment, dropMeta = null) => {
-        // If the item is already on canvas, highlight it
         if (canvasGarments.some((i) => i._id === garment._id)) {
             setSelectedItemId(garment._id);
             toast('Item already on canvas', { icon: '✨' });
@@ -148,9 +150,7 @@ export default function MixAndMatch() {
         }
 
         const category = garment.category;
-        const defaultZone = garment.defaultZone || 'tops';
 
-        // Anatomical positioning coordinates
         let pos = garment.silhouettePos || { x: 50, y: 50, scale: 1.0, zIndex: 20 };
         if (dropMeta && canvasMode === 'freeform') {
             pos = { x: dropMeta.dropX, y: dropMeta.dropY };
@@ -164,14 +164,21 @@ export default function MixAndMatch() {
             rotation: 0,
             zIndex: garment.silhouettePos?.zIndex || 20,
             silhouettePos: garment.silhouettePos || { x: 50, y: 50 },
-            freeformPos: dropMeta ? { x: dropMeta.dropX, y: dropMeta.dropY } : garment.silhouettePos || { x: 50, y: 50 },
+            freeformPos: dropMeta
+                ? { x: dropMeta.dropX, y: dropMeta.dropY }
+                : garment.silhouettePos || { x: 50, y: 50 },
         };
 
-        // In mannequin mode: if user adds a top, replace existing top. If user adds a dress, replace top & bottom.
+        // In mannequin mode, replace overlapping categories
         let updated = [...canvasGarments];
         if (canvasMode === 'mannequin') {
             if (category === 'Dresses') {
-                updated = updated.filter((i) => i.category !== 'Tops' && i.category !== 'Bottoms' && i.category !== 'Dresses');
+                updated = updated.filter(
+                    (i) =>
+                        i.category !== 'Tops' &&
+                        i.category !== 'Bottoms' &&
+                        i.category !== 'Dresses'
+                );
             } else if (category === 'Tops' || category === 'Bottoms') {
                 updated = updated.filter((i) => i.category !== 'Dresses');
                 updated = updated.filter((i) => i.category !== category);
@@ -185,10 +192,7 @@ export default function MixAndMatch() {
         setSelectedItemId(garment._id);
         toast.success(`Styled with ${garment.name}`);
 
-        // On mobile, switch to canvas view automatically so user sees the result!
-        if (window.innerWidth < 1024) {
-            setMobileTab('canvas');
-        }
+        if (window.innerWidth < 1024) setMobileTab('canvas');
     };
 
     const handleRemoveGarment = (id) => {
@@ -212,28 +216,7 @@ export default function MixAndMatch() {
         }
     };
 
-    // Load curated preset outfit
-    const handleLoadPreset = (preset) => {
-        const presetItems = preset.garmentIds
-            .map((id) => garments.find((g) => g._id === id))
-            .filter(Boolean)
-            .map((garment) => ({
-                ...garment,
-                selectedSize: garment.sizes?.[0]?.size || 'M',
-                selectedColor: garment.colors?.[0] || 'Default',
-                scale: garment.silhouettePos?.scale || 1.0,
-                rotation: 0,
-                zIndex: garment.silhouettePos?.zIndex || 20,
-                silhouettePos: garment.silhouettePos || { x: 50, y: 50 },
-                freeformPos: garment.silhouettePos || { x: 50, y: 50 },
-            }));
-
-        pushHistory(presetItems);
-        setSelectedItemId(presetItems[0]?._id || null);
-        toast.success(`Loaded preset: ${preset.name}`);
-    };
-
-    // Save look to local storage
+    // ── Save / restore looks ─────────────────────────────────
     const handleSaveLook = (name) => {
         const newLook = {
             id: `look-${Date.now()}`,
@@ -265,11 +248,10 @@ export default function MixAndMatch() {
 
     return (
         <div className="min-h-screen bg-gray-50/60 pb-16">
-            {/* Top Studio Header & Control Strip */}
+            {/* ── Top studio header ────────────────────────── */}
             <div className="bg-white border-b border-gray-200 sticky top-16 z-30 shadow-sm backdrop-blur-md bg-white/90">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        {/* Title & Tagline */}
                         <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-purple-600 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
                                 <Sparkles size={20} />
@@ -277,7 +259,7 @@ export default function MixAndMatch() {
                             <div>
                                 <div className="flex items-center gap-2">
                                     <h1 className="text-lg md:text-xl font-extrabold text-gray-900 tracking-tight">
-                                        Virtual Mix & Match Studio
+                                        Virtual Mix &amp; Match Studio
                                     </h1>
                                     <span className="text-[10px] uppercase font-bold bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full">
                                         Interactive Preview
@@ -289,7 +271,6 @@ export default function MixAndMatch() {
                             </div>
                         </div>
 
-                        {/* Middle Controls: Mode, Theme, Silhouette */}
                         <div className="flex items-center gap-2">
                             {/* Undo / Redo */}
                             <div className="flex items-center bg-gray-100 rounded-lg p-0.5 mr-2">
@@ -297,7 +278,7 @@ export default function MixAndMatch() {
                                     type="button"
                                     onClick={handleUndo}
                                     disabled={history.length === 0}
-                                    className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 disabled:hover:text-gray-600 rounded transition"
+                                    className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 rounded transition"
                                     title="Undo"
                                 >
                                     <Undo2 size={16} />
@@ -306,14 +287,14 @@ export default function MixAndMatch() {
                                     type="button"
                                     onClick={handleRedo}
                                     disabled={redoStack.length === 0}
-                                    className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 disabled:hover:text-gray-600 rounded transition"
+                                    className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 rounded transition"
                                     title="Redo"
                                 >
                                     <Redo2 size={16} />
                                 </button>
                             </div>
 
-                            {/* Silhouette Gender Toggle */}
+                            {/* Silhouette toggle */}
                             <div className="hidden sm:flex items-center bg-gray-100 p-0.5 rounded-lg text-xs">
                                 <button
                                     type="button"
@@ -339,7 +320,7 @@ export default function MixAndMatch() {
                                 </button>
                             </div>
 
-                            {/* Canvas Backdrop Selector */}
+                            {/* Backdrop selector */}
                             <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">
                                 <Palette size={14} className="text-gray-400 ml-1" />
                                 {[
@@ -363,7 +344,7 @@ export default function MixAndMatch() {
                                 ))}
                             </div>
 
-                            {/* Saved Looks button */}
+                            {/* Saved looks */}
                             {savedLooks.length > 0 && (
                                 <button
                                     type="button"
@@ -377,7 +358,7 @@ export default function MixAndMatch() {
                         </div>
                     </div>
 
-                    {/* Mobile Navigation Tabs (visible only on mobile screens) */}
+                    {/* Mobile tabs */}
                     <div className="lg:hidden flex items-center justify-between border-t border-gray-100 mt-3 pt-2">
                         <button
                             type="button"
@@ -393,7 +374,7 @@ export default function MixAndMatch() {
                         <button
                             type="button"
                             onClick={() => setMobileTab('canvas')}
-                            className={`flex-1 py-1.5 text-xs font-semibold text-center border-b-2 transition flex items-center justify-center gap-1 ${
+                            className={`flex-1 py-1.5 text-xs font-semibold text-center border-b-2 transition ${
                                 mobileTab === 'canvas'
                                     ? 'border-brand-600 text-brand-600'
                                     : 'border-transparent text-gray-500'
@@ -404,88 +385,115 @@ export default function MixAndMatch() {
                         <button
                             type="button"
                             onClick={() => setMobileTab('stylist')}
-                            className={`flex-1 py-1.5 text-xs font-semibold text-center border-b-2 transition flex items-center justify-center gap-1 ${
+                            className={`flex-1 py-1.5 text-xs font-semibold text-center border-b-2 transition ${
                                 mobileTab === 'stylist'
                                     ? 'border-brand-600 text-brand-600'
                                     : 'border-transparent text-gray-500'
                             }`}
                         >
-                            ✨ Stylist & Cart
+                            ✨ Stylist &amp; Cart
                         </button>
                     </div>
                 </div>
             </div>
 
-            {/* Main Studio 3-Column Workspace */}
+            {/* ── Main workspace ───────────────────────────── */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {/* Left Column: Garment Wardrobe Catalog (3 cols) */}
-                    <div
-                        className={`lg:col-span-3 h-[750px] lg:sticky lg:top-36 ${
-                            mobileTab === 'wardrobe' ? 'block' : 'hidden lg:block'
-                        }`}
-                    >
-                        <GarmentCatalog
-                            garments={garments}
-                            activeGarmentIds={activeGarmentIds}
-                            onAddGarment={handleAddGarmentToCanvas}
-                            onRemoveGarment={handleRemoveGarment}
-                        />
+                {loadingProducts ? (
+                    <div className="py-32">
+                        <Loader />
+                        <p className="text-center text-sm text-gray-500 -mt-8">
+                            Loading your wardrobe...
+                        </p>
                     </div>
-
-                    {/* Center Column: Interactive Virtual Mix & Match Canvas (6 cols) */}
-                    <div
-                        className={`lg:col-span-6 flex flex-col ${
-                            mobileTab === 'canvas' ? 'block' : 'hidden lg:block'
-                        }`}
-                    >
-                        <OutfitCanvas
-                            canvasItems={canvasGarments}
-                            selectedItemId={selectedItemId}
-                            onSelectItem={setSelectedItemId}
-                            onRemoveItem={handleRemoveGarment}
-                            onUpdateItem={handleUpdateGarment}
-                            onDropGarment={handleAddGarmentToCanvas}
-                            canvasMode={canvasMode}
-                            canvasTheme={canvasTheme}
-                            silhouetteType={silhouetteType}
-                            onClearCanvas={handleClearCanvas}
-                        />
+                ) : garments.length === 0 ? (
+                    <div className="py-20 text-center">
+                        <Sparkles size={48} className="text-gray-300 mx-auto mb-4" />
+                        <h2 className="text-xl font-bold text-gray-800">
+                            No products available yet
+                        </h2>
+                        <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto">
+                            The Mix &amp; Match studio pulls products directly from the
+                            live catalog. Ask a vendor to add products, or check back soon.
+                        </p>
+                        <Link
+                            to="/products"
+                            className="btn-primary inline-block mt-6"
+                        >
+                            Browse Products
+                        </Link>
                     </div>
+                ) : (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        {/* Wardrobe */}
+                        <div
+                            className={`lg:col-span-3 h-[750px] lg:sticky lg:top-36 ${
+                                mobileTab === 'wardrobe' ? 'block' : 'hidden lg:block'
+                            }`}
+                        >
+                            <GarmentCatalog
+                                garments={garments}
+                                activeGarmentIds={activeGarmentIds}
+                                onAddGarment={handleAddGarmentToCanvas}
+                                onRemoveGarment={handleRemoveGarment}
+                            />
+                        </div>
 
-                    {/* Right Column: AI Stylist Intelligence & One-Click Checkout (3 cols) */}
-                    <div
-                        className={`lg:col-span-3 space-y-5 lg:sticky lg:top-36 ${
-                            mobileTab === 'stylist' ? 'block' : 'hidden lg:block'
-                        }`}
-                    >
-                        {/* Harmony Analysis & Suggestions */}
-                        <OutfitIntelligence
-                            canvasGarments={canvasGarments}
-                            onAddSuggestedGarment={handleAddGarmentToCanvas}
-                        />
+                        {/* Canvas */}
+                        <div
+                            className={`lg:col-span-6 flex flex-col ${
+                                mobileTab === 'canvas' ? 'block' : 'hidden lg:block'
+                            }`}
+                        >
+                            <OutfitCanvas
+                                canvasItems={canvasGarments}
+                                selectedItemId={selectedItemId}
+                                onSelectItem={setSelectedItemId}
+                                onRemoveItem={handleRemoveGarment}
+                                onUpdateItem={handleUpdateGarment}
+                                onDropGarment={handleAddGarmentToCanvas}
+                                canvasMode={canvasMode}
+                                canvasTheme={canvasTheme}
+                                silhouetteType={silhouetteType}
+                                onClearCanvas={handleClearCanvas}
+                            />
+                        </div>
 
-                        {/* Breakdown & Add-to-Cart */}
-                        <OutfitSummary
-                            canvasGarments={canvasGarments}
-                            onRemoveItem={handleRemoveGarment}
-                            onUpdateItem={handleUpdateGarment}
-                            onSaveLook={handleSaveLook}
-                            onLoadPreset={handleLoadPreset}
-                            curatedPresets={CURATED_PRESETS}
-                        />
+                        {/* Stylist */}
+                        <div
+                            className={`lg:col-span-3 space-y-5 lg:sticky lg:top-36 ${
+                                mobileTab === 'stylist' ? 'block' : 'hidden lg:block'
+                            }`}
+                        >
+                            <OutfitIntelligence
+                                canvasGarments={canvasGarments}
+                                fullCatalog={garments}
+                                onAddSuggestedGarment={handleAddGarmentToCanvas}
+                            />
+
+                            <OutfitSummary
+                                canvasGarments={canvasGarments}
+                                onRemoveItem={handleRemoveGarment}
+                                onUpdateItem={handleUpdateGarment}
+                                onSaveLook={handleSaveLook}
+                                onLoadPreset={() => {}}
+                                curatedPresets={[]}
+                            />
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
 
-            {/* Saved Looks Modal */}
+            {/* ── Saved looks modal ────────────────────────── */}
             {showSavedModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
                     <div className="bg-white rounded-2xl max-w-xl w-full max-h-[80vh] overflow-y-auto p-6 shadow-2xl">
                         <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
                             <div className="flex items-center gap-2">
                                 <Bookmark size={18} className="text-brand-600" />
-                                <h3 className="font-bold text-gray-900 text-base">Your Saved Looks</h3>
+                                <h3 className="font-bold text-gray-900 text-base">
+                                    Your Saved Looks
+                                </h3>
                             </div>
                             <button
                                 type="button"
@@ -497,7 +505,9 @@ export default function MixAndMatch() {
                         </div>
 
                         {savedLooks.length === 0 ? (
-                            <p className="text-sm text-gray-500 text-center py-8">No saved looks yet.</p>
+                            <p className="text-sm text-gray-500 text-center py-8">
+                                No saved looks yet.
+                            </p>
                         ) : (
                             <div className="space-y-3">
                                 {savedLooks.map((look) => (
@@ -506,9 +516,13 @@ export default function MixAndMatch() {
                                         className="p-4 rounded-xl border border-gray-200 bg-gray-50/50 hover:border-brand-300 transition flex items-center justify-between gap-4"
                                     >
                                         <div className="min-w-0">
-                                            <h4 className="font-bold text-gray-900 text-sm truncate">{look.name}</h4>
+                                            <h4 className="font-bold text-gray-900 text-sm truncate">
+                                                {look.name}
+                                            </h4>
                                             <p className="text-xs text-gray-500 mt-0.5">
-                                                {look.items.length} pieces • LKR {look.totalPrice?.toLocaleString()} • {look.date}
+                                                {look.items.length} pieces • LKR{' '}
+                                                {look.totalPrice?.toLocaleString()} •{' '}
+                                                {look.date}
                                             </p>
                                             <div className="flex items-center gap-1.5 mt-2">
                                                 {look.items.slice(0, 4).map((item) => (
@@ -532,7 +546,9 @@ export default function MixAndMatch() {
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => handleDeleteSavedLook(look.id)}
+                                                onClick={() =>
+                                                    handleDeleteSavedLook(look.id)
+                                                }
                                                 className="p-1.5 text-gray-400 hover:text-red-500 transition"
                                                 title="Delete look"
                                             >

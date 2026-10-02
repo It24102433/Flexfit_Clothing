@@ -1,20 +1,41 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
     Package, DollarSign, ShoppingCart, Plus, Loader2,
-    Store, X, Edit2, Trash2, Save, Upload, Mail
+    Store, X, Edit2, Trash2, Save, Upload, Mail,
+    LayoutDashboard, Boxes, ClipboardList, RotateCcw, Tag,
 } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+    LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+} from 'recharts';
 import api, { uploadImages } from '../services/api';
 import Loader from '../components/Loader';
 import LowStockBanner from '../components/LowStockBanner';
-import toast from 'react-hot-toast';
-import PromotionsTab from '../components/PromotionsTab';
+import VendorReturns from '../components/VendorReturns';
 import ColorPicker from '../components/ColorPicker';
+import PromotionsTab from '../components/PromotionsTab';
+import toast from 'react-hot-toast';
 
 const CATEGORIES = ['Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Footwear', 'Accessories'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
+const TABS = [
+    { id: 'overview',   label: 'Overview',   icon: LayoutDashboard },
+    { id: 'products',   label: 'Products',   icon: Boxes },
+    { id: 'orders',     label: 'Orders',     icon: ClipboardList },
+    { id: 'returns',    label: 'Returns',    icon: RotateCcw },
+    { id: 'promotions', label: 'Promotions', icon: Tag },
+];
+
 export default function VendorDashboard() {
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // Initialise tab from URL (fallback to 'overview' for unknown values)
+    const [tab, setTab] = useState(() => {
+        const t = searchParams.get('tab');
+        return TABS.some((x) => x.id === t) ? t : 'overview';
+    });
+
     const [loading, setLoading] = useState(true);
     const [vendor, setVendor] = useState(null);
     const [stats, setStats] = useState(null);
@@ -25,10 +46,18 @@ export default function VendorDashboard() {
     const [showVendorSetup, setShowVendorSetup] = useState(false);
     const [sendingReport, setSendingReport] = useState(false);
 
-    // ── NEW: low-stock state ─────────────────────────────────
+    // Low-stock state
     const [lowStockAlerts, setLowStockAlerts] = useState([]);
     const [bannerDismissed, setBannerDismissed] = useState(false);
 
+    // ── Sync tab → URL ─────────────────────────────────────
+    useEffect(() => {
+        if (searchParams.get('tab') !== tab) {
+            setSearchParams({ tab }, { replace: true });
+        }
+    }, [tab, searchParams, setSearchParams]);
+
+    // ── Load dashboard data ────────────────────────────────
     const loadDashboard = async () => {
         setLoading(true);
         try {
@@ -42,7 +71,6 @@ export default function VendorDashboard() {
             });
             setProducts(p.data.products);
 
-            // Fetch low-stock alerts for the banner
             const ls = await api.get('/vendors/low-stock');
             setLowStockAlerts(ls.data.alerts || []);
         } catch (err) {
@@ -53,7 +81,9 @@ export default function VendorDashboard() {
         }
     };
 
-    useEffect(() => { loadDashboard(); }, []);
+    useEffect(() => {
+        loadDashboard();
+    }, []);
 
     const updateOrderStatus = async (orderId, status) => {
         try {
@@ -88,24 +118,9 @@ export default function VendorDashboard() {
         }
     };
 
-    const getChartData = () => {
-        if (!orders.length) return [];
-        const groups = {};
-        orders.forEach((o) => {
-            const date = new Date(o.createdAt).toLocaleDateString();
-            if (!groups[date]) groups[date] = 0;
-            groups[date] += o.totalPrice;
-        });
-
-        return Object.keys(groups)
-            .reverse()
-            .map((date) => ({ date, revenue: groups[date] }));
-    };
-
-    const chartData = getChartData();
-
     if (loading) return <Loader />;
-    if (showVendorSetup)
+
+    if (showVendorSetup) {
         return (
             <VendorSetup
                 onComplete={() => {
@@ -114,10 +129,15 @@ export default function VendorDashboard() {
                 }}
             />
         );
+    }
+
+    const lowStockVariantCount = lowStockAlerts.length;
 
     return (
         <div className="max-w-7xl mx-auto px-4 py-8">
-            {/* ── Header ───────────────────────────────────────── */}
+            {/* ═══════════════════════════════════════════════
+                HEADER
+            ═══════════════════════════════════════════════ */}
             <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
                 <div>
                     <h1 className="text-3xl font-bold flex items-center gap-2">
@@ -147,7 +167,9 @@ export default function VendorDashboard() {
                 </div>
             </div>
 
-            {/* ── Low-Stock Banner ─────────────────────────────── */}
+            {/* ═══════════════════════════════════════════════
+                LOW-STOCK BANNER (always visible)
+            ═══════════════════════════════════════════════ */}
             {!bannerDismissed && lowStockAlerts.length > 0 && (
                 <LowStockBanner
                     alerts={lowStockAlerts}
@@ -155,244 +177,505 @@ export default function VendorDashboard() {
                 />
             )}
 
-            {/* ── Stats grid ───────────────────────────────────── */}
-            <div className="grid md:grid-cols-4 gap-4 mb-8">
+            {/* ═══════════════════════════════════════════════
+                KPI STRIP (always visible)
+            ═══════════════════════════════════════════════ */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                 {[
-                    { label: 'Total Orders', value: stats?.totalOrders || 0, icon: ShoppingCart },
+                    {
+                        label: 'Total Orders',
+                        value: stats?.totalOrders || 0,
+                        icon: ShoppingCart,
+                        accent: 'text-brand-600 bg-brand-50',
+                    },
                     {
                         label: 'Revenue (LKR)',
                         value: (stats?.totalRevenue || 0).toLocaleString(),
                         icon: DollarSign,
+                        accent: 'text-emerald-600 bg-emerald-50',
                     },
-                    { label: 'Pending', value: stats?.pending || 0, icon: Package },
-                    { label: 'Delivered', value: stats?.delivered || 0, icon: Package },
-                ].map(({ label, value, icon: Icon }) => (
-                    <div key={label} className="card p-5">
-                        <div className="flex items-center justify-between">
-                            <p className="text-xs text-gray-500 uppercase">{label}</p>
-                            <Icon size={18} className="text-brand-600" />
+                    {
+                        label: 'Pending',
+                        value: stats?.pending || 0,
+                        icon: Package,
+                        accent: 'text-amber-600 bg-amber-50',
+                    },
+                    {
+                        label: 'Low Stock',
+                        value: lowStockVariantCount,
+                        icon: Package,
+                        accent: lowStockVariantCount > 0
+                            ? 'text-red-600 bg-red-50'
+                            : 'text-gray-500 bg-gray-50',
+                    },
+                ].map(({ label, value, icon: Icon, accent }) => (
+                    <div key={label} className="card p-4 flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${accent}`}>
+                            <Icon size={18} />
                         </div>
-                        <p className="text-2xl font-bold mt-2">{value}</p>
+                        <div className="min-w-0">
+                            <p className="text-[11px] text-gray-500 uppercase tracking-wide truncate">
+                                {label}
+                            </p>
+                            <p className="text-xl font-bold text-gray-900 truncate">{value}</p>
+                        </div>
                     </div>
                 ))}
             </div>
 
-            {/* ── Revenue chart ────────────────────────────────── */}
-            {chartData.length > 0 && (
-                <div className="card p-6 mb-8">
-                    <h2 className="font-bold text-lg mb-6">Revenue Over Time</h2>
-                    <div className="h-72 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={chartData}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                                <XAxis
-                                    dataKey="date"
-                                    tick={{ fill: '#6b7280', fontSize: 12 }}
-                                    axisLine={false}
-                                    tickLine={false}
-                                    dy={10}
-                                />
-                                <YAxis
-                                    tick={{ fill: '#6b7280', fontSize: 12 }}
-                                    axisLine={false}
-                                    tickLine={false}
-                                    dx={-10}
-                                    tickFormatter={(value) => `LKR ${value}`}
-                                />
-                                <Tooltip formatter={(value) => `LKR ${value.toLocaleString()}`} />
-                                <Line
-                                    type="monotone"
-                                    dataKey="revenue"
-                                    stroke="#4f46e5"
-                                    strokeWidth={3}
-                                    dot={{ r: 4, fill: '#4f46e5', strokeWidth: 0 }}
-                                    activeDot={{ r: 6, fill: '#4f46e5', stroke: '#fff', strokeWidth: 2 }}
-                                />
-                            </LineChart>
-                        </ResponsiveContainer>
+            {/* ═══════════════════════════════════════════════
+                TABS
+            ═══════════════════════════════════════════════ */}
+            <div className="border-b border-gray-200 mb-6">
+                <nav className="flex gap-1 -mb-px overflow-x-auto scrollbar-none">
+                    {TABS.map(({ id, label, icon: Icon }) => {
+                        const active = tab === id;
+                        return (
+                            <button
+                                key={id}
+                                onClick={() => setTab(id)}
+                                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition ${
+                                    active
+                                        ? 'border-brand-600 text-brand-700'
+                                        : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'
+                                }`}
+                            >
+                                <Icon size={16} />
+                                {label}
+                                {id === 'returns' && (
+                                    <span className="hidden md:inline text-[10px] bg-gray-100 text-gray-500 font-bold px-1.5 py-0.5 rounded-full">
+                                        vendor
+                                    </span>
+                                )}
+                                {id === 'products' && products.length > 0 && (
+                                    <span className="hidden md:inline text-[10px] bg-gray-100 text-gray-600 font-bold px-1.5 py-0.5 rounded-full">
+                                        {products.length}
+                                    </span>
+                                )}
+                                {id === 'orders' && orders.length > 0 && (
+                                    <span className="hidden md:inline text-[10px] bg-gray-100 text-gray-600 font-bold px-1.5 py-0.5 rounded-full">
+                                        {orders.length}
+                                    </span>
+                                )}
+                                {id === 'returns' && lowStockVariantCount > 0 && null}
+                            </button>
+                        );
+                    })}
+                </nav>
+            </div>
+
+            {/* ═══════════════════════════════════════════════
+                TAB CONTENT
+            ═══════════════════════════════════════════════ */}
+
+            {/* ── OVERVIEW ─────────────────────────────────── */}
+            {tab === 'overview' && (
+                <div className="space-y-6">
+                    {/* Revenue chart */}
+                    {orders.length > 0 ? (
+                        <div className="card p-6">
+                            <div className="flex items-center justify-between mb-6">
+                                <div>
+                                    <h2 className="font-bold text-lg">Revenue Over Time</h2>
+                                    <p className="text-xs text-gray-500 mt-0.5">
+                                        Total earned: LKR{' '}
+                                        {(stats?.totalRevenue || 0).toLocaleString()}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="h-72 w-full">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={getChartData(orders)}>
+                                        <CartesianGrid
+                                            strokeDasharray="3 3"
+                                            vertical={false}
+                                            stroke="#e5e7eb"
+                                        />
+                                        <XAxis
+                                            dataKey="date"
+                                            tick={{ fill: '#6b7280', fontSize: 12 }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                            dy={10}
+                                        />
+                                        <YAxis
+                                            tick={{ fill: '#6b7280', fontSize: 12 }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                            dx={-10}
+                                            tickFormatter={(v) => `LKR ${v}`}
+                                        />
+                                        <Tooltip
+                                            formatter={(value) =>
+                                                `LKR ${value.toLocaleString()}`
+                                            }
+                                        />
+                                        <Line
+                                            type="monotone"
+                                            dataKey="revenue"
+                                            stroke="#4f46e5"
+                                            strokeWidth={3}
+                                            dot={{ r: 4, fill: '#4f46e5', strokeWidth: 0 }}
+                                            activeDot={{
+                                                r: 6,
+                                                fill: '#4f46e5',
+                                                stroke: '#fff',
+                                                strokeWidth: 2,
+                                            }}
+                                        />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+                    ) : (
+                        <EmptyCard
+                            icon={ClipboardList}
+                            title="No sales data yet"
+                            message="Place your first sale to see revenue trends here."
+                        />
+                    )}
+
+                    {/* Snapshot: recent 3 orders + low stock summary */}
+                    <div className="grid md:grid-cols-2 gap-6">
+                        <div className="card p-5">
+                            <div className="flex items-center justify-between mb-3">
+                                <h3 className="font-bold text-sm">Recent Orders</h3>
+                                <button
+                                    onClick={() => setTab('orders')}
+                                    className="text-xs text-brand-600 hover:underline font-medium"
+                                >
+                                    View all →
+                                </button>
+                            </div>
+                            {orders.length === 0 ? (
+                                <p className="text-xs text-gray-500 py-3">
+                                    No orders yet.
+                                </p>
+                            ) : (
+                                <div className="space-y-2">
+                                    {orders.slice(0, 3).map((o) => (
+                                        <div
+                                            key={o._id}
+                                            className="flex items-center justify-between text-xs py-1.5 border-b last:border-0 border-gray-100"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="font-medium text-gray-900 truncate">
+                                                    {o.orderNumber}
+                                                </p>
+                                                <p className="text-gray-500 truncate">
+                                                    {o.user?.name}
+                                                </p>
+                                            </div>
+                                            <p className="font-bold text-gray-900 whitespace-nowrap ml-3">
+                                                LKR {o.totalPrice.toLocaleString()}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="card p-5">
+                            <div className="flex items-center justify-between mb-3">
+                                <h3 className="font-bold text-sm">Inventory Health</h3>
+                                <button
+                                    onClick={() => setTab('products')}
+                                    className="text-xs text-brand-600 hover:underline font-medium"
+                                >
+                                    Manage →
+                                </button>
+                            </div>
+                            <div className="space-y-2 text-xs">
+                                <div className="flex items-center justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">Total products</span>
+                                    <span className="font-bold text-gray-900">
+                                        {products.length}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between py-1.5 border-b border-gray-100">
+                                    <span className="text-gray-500">
+                                        Variants needing attention
+                                    </span>
+                                    <span
+                                        className={`font-bold ${
+                                            lowStockVariantCount > 0
+                                                ? 'text-red-600'
+                                                : 'text-emerald-600'
+                                        }`}
+                                    >
+                                        {lowStockVariantCount}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between py-1.5">
+                                    <span className="text-gray-500">
+                                        Out-of-stock variants
+                                    </span>
+                                    <span className="font-bold text-red-600">
+                                        {
+                                            lowStockAlerts.filter(
+                                                (a) => a.severity === 'out'
+                                            ).length
+                                        }
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
 
-            {/* ── Products table ───────────────────────────────── */}
-            <div className="card p-6 mb-8">
-                <div className="flex items-center justify-between mb-4">
-                    <h2 className="font-bold text-lg">My Products ({products.length})</h2>
-                    {lowStockAlerts.length > 0 && (
-                        <span className="text-xs font-semibold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">
-                            ⚠️ {lowStockAlerts.length} variant
-                            {lowStockAlerts.length > 1 ? 's' : ''} need attention
-                        </span>
-                    )}
-                </div>
-
-                {products.length === 0 ? (
-                    <div className="text-center py-8">
-                        <p className="text-gray-500 text-sm mb-3">No products yet.</p>
+            {/* ── PRODUCTS ─────────────────────────────────── */}
+            {tab === 'products' && (
+                <div className="card p-6">
+                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                        <div>
+                            <h2 className="font-bold text-lg">
+                                My Products ({products.length})
+                            </h2>
+                            {lowStockVariantCount > 0 && (
+                                <p className="text-xs text-amber-700 mt-0.5">
+                                    ⚠️ {lowStockVariantCount} variant
+                                    {lowStockVariantCount > 1 ? 's' : ''} need attention
+                                </p>
+                            )}
+                        </div>
                         <button
                             onClick={() => setShowAddProduct(true)}
-                            className="btn-primary text-sm"
+                            className="btn-primary flex items-center gap-2 text-sm"
                         >
-                            Add Your First Product
+                            <Plus size={16} /> Add Product
                         </button>
                     </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead className="bg-gray-50 text-left">
-                            <tr>
-                                <th className="p-3">Image</th>
-                                <th className="p-3">Name</th>
-                                <th className="p-3">Category</th>
-                                <th className="p-3">Price</th>
-                                <th className="p-3">Stock</th>
-                                <th className="p-3">Status</th>
-                                <th className="p-3 text-right">Actions</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {products.map((p) => {
-                                // Per-product low-stock count for a compact badge
-                                const productAlerts = lowStockAlerts.filter(
-                                    (a) => a.productId?.toString() === p._id?.toString()
-                                );
-                                return (
-                                    <tr key={p._id} className="border-b hover:bg-gray-50">
-                                        <td className="p-3">
-                                            <img
-                                                src={p.images?.[0]}
-                                                alt=""
-                                                className="w-12 h-14 object-cover rounded"
-                                            />
-                                        </td>
-                                        <td className="p-3 font-medium">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                {p.name}
-                                                {productAlerts.length > 0 && (
-                                                    <span
-                                                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                                                            productAlerts.some(
-                                                                (a) => a.severity === 'out'
-                                                            )
-                                                                ? 'bg-red-100 text-red-700'
-                                                                : 'bg-amber-100 text-amber-700'
-                                                        }`}
-                                                        title={productAlerts
-                                                            .map(
-                                                                (a) =>
-                                                                    `${a.size}: ${a.stock}`
-                                                            )
-                                                            .join(', ')}
-                                                    >
-                                                            {productAlerts.some(
-                                                                (a) => a.severity === 'out'
-                                                            )
-                                                                ? '⚠️ OUT'
-                                                                : `⚠️ ${productAlerts.length} low`}
+
+                    {products.length === 0 ? (
+                        <EmptyCard
+                            icon={Boxes}
+                            title="No products yet"
+                            message="Add your first product to start selling."
+                            cta={{
+                                label: 'Add Your First Product',
+                                onClick: () => setShowAddProduct(true),
+                            }}
+                        />
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead className="bg-gray-50 text-left">
+                                <tr>
+                                    <th className="p-3">Image</th>
+                                    <th className="p-3">Name</th>
+                                    <th className="p-3">Category</th>
+                                    <th className="p-3">Price</th>
+                                    <th className="p-3">Colors</th>
+                                    <th className="p-3">Stock</th>
+                                    <th className="p-3">Status</th>
+                                    <th className="p-3 text-right">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {products.map((p) => {
+                                    const productAlerts = lowStockAlerts.filter(
+                                        (a) =>
+                                            a.productId?.toString() ===
+                                            p._id?.toString()
+                                    );
+                                    return (
+                                        <tr
+                                            key={p._id}
+                                            className="border-b hover:bg-gray-50"
+                                        >
+                                            <td className="p-3">
+                                                <div className="relative">
+                                                    <img
+                                                        src={p.images?.[0]}
+                                                        alt=""
+                                                        className="w-12 h-14 object-cover rounded"
+                                                    />
+                                                    {p.images?.length > 1 && (
+                                                        <span className="absolute -top-1 -right-1 bg-brand-600 text-white text-[9px] font-bold px-1 rounded-full">
+                                                                {p.images.length}
+                                                            </span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="p-3 font-medium">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    {p.name}
+                                                    {productAlerts.length > 0 && (
+                                                        <span
+                                                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                                                                productAlerts.some(
+                                                                    (a) =>
+                                                                        a.severity ===
+                                                                        'out'
+                                                                )
+                                                                    ? 'bg-red-100 text-red-700'
+                                                                    : 'bg-amber-100 text-amber-700'
+                                                            }`}
+                                                            title={productAlerts
+                                                                .map(
+                                                                    (a) =>
+                                                                        `${a.size}: ${a.stock}`
+                                                                )
+                                                                .join(', ')}
+                                                        >
+                                                                {productAlerts.some(
+                                                                    (a) =>
+                                                                        a.severity === 'out'
+                                                                )
+                                                                    ? '⚠️ OUT'
+                                                                    : `⚠️ ${productAlerts.length} low`}
+                                                            </span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="p-3">{p.category}</td>
+                                            <td className="p-3">
+                                                LKR {p.price.toLocaleString()}
+                                            </td>
+                                            <td className="p-3">
+                                                {p.colors?.length > 0 ? (
+                                                    <div className="flex items-center gap-1">
+                                                            <span className="text-xs text-gray-600 font-medium">
+                                                                {p.colors.length}
+                                                            </span>
+                                                        <span className="text-gray-400">
+                                                                •
+                                                            </span>
+                                                        <span className="text-xs text-gray-500 truncate max-w-[100px]">
+                                                                {p.colors
+                                                                    .slice(0, 2)
+                                                                    .join(', ')}
+                                                            {p.colors.length > 2 &&
+                                                                '…'}
+                                                            </span>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-xs text-gray-400">
+                                                            —
                                                         </span>
                                                 )}
-                                            </div>
-                                        </td>
-                                        <td className="p-3">{p.category}</td>
-                                        <td className="p-3">
-                                            LKR {p.price.toLocaleString()}
-                                        </td>
-                                        <td
-                                            className={`p-3 font-medium ${
-                                                p.totalStock < 5 ? 'text-red-500' : ''
-                                            }`}
-                                        >
-                                            {p.totalStock} {p.totalStock < 5 && '⚠️'}
-                                        </td>
-                                        <td className="p-3">
-                                                <span
-                                                    className={`text-xs ${
-                                                        p.isActive
-                                                            ? 'text-green-600'
-                                                            : 'text-red-500'
-                                                    }`}
+                                            </td>
+                                            <td
+                                                className={`p-3 font-medium ${
+                                                    p.totalStock < 5
+                                                        ? 'text-red-500'
+                                                        : ''
+                                                }`}
+                                            >
+                                                {p.totalStock}{' '}
+                                                {p.totalStock < 5 && '⚠️'}
+                                            </td>
+                                            <td className="p-3">
+                                                    <span
+                                                        className={`text-xs ${
+                                                            p.isActive
+                                                                ? 'text-green-600'
+                                                                : 'text-red-500'
+                                                        }`}
+                                                    >
+                                                        {p.isActive
+                                                            ? '● Active'
+                                                            : '● Hidden'}
+                                                    </span>
+                                            </td>
+                                            <td className="p-3 text-right space-x-2">
+                                                <button
+                                                    onClick={() =>
+                                                        setEditingProduct(p)
+                                                    }
+                                                    className="text-blue-600 hover:text-blue-800"
                                                 >
-                                                    {p.isActive ? '● Active' : '● Hidden'}
-                                                </span>
-                                        </td>
-                                        <td className="p-3 text-right space-x-2">
-                                            <button
-                                                onClick={() => setEditingProduct(p)}
-                                                className="text-blue-600 hover:text-blue-800"
-                                            >
-                                                <Edit2 size={16} />
-                                            </button>
-                                            <button
-                                                onClick={() => deleteProduct(p._id, p.name)}
-                                                className="text-red-500 hover:text-red-700"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                            </tbody>
-                        </table>
+                                                    <Edit2 size={16} />
+                                                </button>
+                                                <button
+                                                    onClick={() =>
+                                                        deleteProduct(p._id, p.name)
+                                                    }
+                                                    className="text-red-500 hover:text-red-700"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* ── ORDERS ───────────────────────────────────── */}
+            {tab === 'orders' && (
+                <div className="card p-6">
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="font-bold text-lg">All Orders ({orders.length})</h2>
                     </div>
-                )}
-            </div>
 
-            {/* ── Recent orders ────────────────────────────────── */}
-            <div className="card p-6 mb-8">
-                <h2 className="font-bold text-lg mb-4">Recent Orders ({orders.length})</h2>
-                {orders.length === 0 ? (
-                    <p className="text-gray-500 text-sm">No orders yet.</p>
-                ) : (
-                    <div className="space-y-3">
-                        {orders.map((o) => (
-                            <div
-                                key={o._id}
-                                className="border rounded-lg p-4 flex flex-wrap gap-4 justify-between items-center"
-                            >
-                                <div className="min-w-0">
-                                    <p className="font-medium text-sm">{o.orderNumber}</p>
-                                    <p className="text-xs text-gray-500">
-                                        {o.user?.name} • {o.shippingAddress.city}
-                                    </p>
-                                    <p className="text-xs text-gray-500">
-                                        {new Date(o.createdAt).toLocaleDateString()}
-                                    </p>
+                    {orders.length === 0 ? (
+                        <EmptyCard
+                            icon={ClipboardList}
+                            title="No orders yet"
+                            message="Orders containing your products will appear here."
+                        />
+                    ) : (
+                        <div className="space-y-3">
+                            {orders.map((o) => (
+                                <div
+                                    key={o._id}
+                                    className="border rounded-lg p-4 flex flex-wrap gap-4 justify-between items-center hover:border-brand-200 transition"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="font-medium text-sm">
+                                            {o.orderNumber}
+                                        </p>
+                                        <p className="text-xs text-gray-500">
+                                            {o.user?.name} • {o.shippingAddress.city}
+                                        </p>
+                                        <p className="text-xs text-gray-500">
+                                            {new Date(o.createdAt).toLocaleString()}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <p className="font-bold text-sm">
+                                            LKR {o.totalPrice.toLocaleString()}
+                                        </p>
+                                        <select
+                                            value={o.status}
+                                            onChange={(e) =>
+                                                updateOrderStatus(o._id, e.target.value)
+                                            }
+                                            className="input-field text-sm py-1.5"
+                                        >
+                                            {[
+                                                'Pending',
+                                                'Processing',
+                                                'Shipped',
+                                                'Delivered',
+                                                'Cancelled',
+                                            ].map((s) => (
+                                                <option key={s}>{s}</option>
+                                            ))}
+                                        </select>
+                                    </div>
                                 </div>
-                                <div className="flex items-center gap-3">
-                                    <p className="font-bold text-sm">
-                                        LKR {o.totalPrice.toLocaleString()}
-                                    </p>
-                                    <select
-                                        value={o.status}
-                                        onChange={(e) =>
-                                            updateOrderStatus(o._id, e.target.value)
-                                        }
-                                        className="input-field text-sm py-1.5"
-                                    >
-                                        {[
-                                            'Pending',
-                                            'Processing',
-                                            'Shipped',
-                                            'Delivered',
-                                            'Cancelled',
-                                        ].map((s) => (
-                                            <option key={s}>{s}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
 
-            {/* ── Promotions ───────────────────────────────────── */}
-            <div className="mb-8">
-                <PromotionsTab />
-            </div>
+            {/* ── RETURNS ──────────────────────────────────── */}
+            {tab === 'returns' && <VendorReturns />}
 
-            {/* ── Modals ───────────────────────────────────────── */}
+            {/* ── PROMOTIONS ───────────────────────────────── */}
+            {tab === 'promotions' && <PromotionsTab />}
+
+            {/* ═══════════════════════════════════════════════
+                MODALS
+            ═══════════════════════════════════════════════ */}
             {showAddProduct && (
                 <ProductFormModal
                     mode="create"
@@ -414,6 +697,37 @@ export default function VendorDashboard() {
                         loadDashboard();
                     }}
                 />
+            )}
+        </div>
+    );
+}
+
+// ─── Helpers ─────────────────────────────────────────────
+function getChartData(orders) {
+    if (!orders.length) return [];
+    const groups = {};
+    orders.forEach((o) => {
+        const date = new Date(o.createdAt).toLocaleDateString();
+        if (!groups[date]) groups[date] = 0;
+        groups[date] += o.totalPrice;
+    });
+    return Object.keys(groups)
+        .reverse()
+        .map((date) => ({ date, revenue: groups[date] }));
+}
+
+function EmptyCard({ icon: Icon, title, message, cta }) {
+    return (
+        <div className="text-center py-12 px-4">
+            <div className="w-14 h-14 rounded-2xl bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
+                <Icon size={24} />
+            </div>
+            <p className="font-semibold text-gray-800 text-sm">{title}</p>
+            <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">{message}</p>
+            {cta && (
+                <button onClick={cta.onClick} className="btn-primary text-sm mt-4">
+                    {cta.label}
+                </button>
             )}
         </div>
     );
@@ -457,19 +771,27 @@ function VendorSetup({ onComplete }) {
                     />
                     <input
                         value={form.businessRegNo}
-                        onChange={(e) => setForm({ ...form, businessRegNo: e.target.value })}
+                        onChange={(e) =>
+                            setForm({ ...form, businessRegNo: e.target.value })
+                        }
                         className="input-field"
                         placeholder="Business Registration No."
                         required
                     />
                     <textarea
                         value={form.description}
-                        onChange={(e) => setForm({ ...form, description: e.target.value })}
+                        onChange={(e) =>
+                            setForm({ ...form, description: e.target.value })
+                        }
                         className="input-field"
                         rows="3"
                         placeholder="Short description"
                     />
-                    <button type="submit" disabled={loading} className="btn-primary w-full">
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="btn-primary w-full"
+                    >
                         {loading ? 'Creating...' : 'Create Store'}
                     </button>
                 </form>
@@ -479,7 +801,7 @@ function VendorSetup({ onComplete }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// ProductFormModal — create / edit
+// ProductFormModal — create / edit (unchanged from previous)
 // ═══════════════════════════════════════════════════════════════
 function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
     const isEdit = mode === 'edit';
@@ -497,10 +819,8 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
             : SIZES.map((s) => ({ size: s, stock: 0 }))
     );
 
-    // NEW: color state
     const [colors, setColors] = useState(product?.colors || []);
 
-    // Images state (unchanged from your current file)
     const [existingImages, setExistingImages] = useState(product?.images || []);
     const [newFiles, setNewFiles] = useState([]);
     const [newPreviews, setNewPreviews] = useState([]);
@@ -525,7 +845,10 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
         }
 
         setNewFiles((prev) => [...prev, ...accepted]);
-        setNewPreviews((prev) => [...prev, ...accepted.map((f) => URL.createObjectURL(f))]);
+        setNewPreviews((prev) => [
+            ...prev,
+            ...accepted.map((f) => URL.createObjectURL(f)),
+        ]);
     };
 
     const removeExisting = (idx) =>
@@ -555,7 +878,6 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        // NEW: validate colors
         if (colors.length === 0) {
             return toast.error('Please select at least one available color');
         }
@@ -585,7 +907,7 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                 price: Number(form.price),
                 images: allImages,
                 sizes,
-                colors,          // ← now vendor-controlled
+                colors,
             };
 
             if (isEdit) {
@@ -625,9 +947,10 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Name */}
                     <div>
-                        <label className="text-sm font-medium mb-1.5 block">Product Name</label>
+                        <label className="text-sm font-medium mb-1.5 block">
+                            Product Name
+                        </label>
                         <input
                             value={form.name}
                             onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -636,25 +959,31 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                         />
                     </div>
 
-                    {/* Description */}
                     <div>
-                        <label className="text-sm font-medium mb-1.5 block">Description</label>
+                        <label className="text-sm font-medium mb-1.5 block">
+                            Description
+                        </label>
                         <textarea
                             value={form.description}
-                            onChange={(e) => setForm({ ...form, description: e.target.value })}
+                            onChange={(e) =>
+                                setForm({ ...form, description: e.target.value })
+                            }
                             className="input-field"
                             rows="2"
                             required
                         />
                     </div>
 
-                    {/* Category + Price */}
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="text-sm font-medium mb-1.5 block">Category</label>
+                            <label className="text-sm font-medium mb-1.5 block">
+                                Category
+                            </label>
                             <select
                                 value={form.category}
-                                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                                onChange={(e) =>
+                                    setForm({ ...form, category: e.target.value })
+                                }
                                 className="input-field"
                             >
                                 {CATEGORIES.map((c) => (
@@ -663,23 +992,25 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                             </select>
                         </div>
                         <div>
-                            <label className="text-sm font-medium mb-1.5 block">Price (LKR)</label>
+                            <label className="text-sm font-medium mb-1.5 block">
+                                Price (LKR)
+                            </label>
                             <input
                                 type="number"
                                 value={form.price}
-                                onChange={(e) => setForm({ ...form, price: e.target.value })}
+                                onChange={(e) =>
+                                    setForm({ ...form, price: e.target.value })
+                                }
                                 className="input-field"
                                 required
                             />
                         </div>
                     </div>
 
-                    {/* ── NEW: Colors ───────────────────────────── */}
                     <div className="bg-white rounded-xl border border-gray-200 p-4">
                         <ColorPicker colors={colors} onChange={setColors} max={8} />
                     </div>
 
-                    {/* Images (unchanged) */}
                     <div>
                         <div className="flex items-center justify-between mb-1.5">
                             <label className="text-sm font-medium">
@@ -712,7 +1043,9 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                                             {idx !== 0 && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => moveToFront('existing', idx)}
+                                                    onClick={() =>
+                                                        moveToFront('existing', idx)
+                                                    }
                                                     className="text-[10px] bg-white text-gray-800 px-2 py-1 rounded font-semibold hover:bg-gray-100"
                                                 >
                                                     Set Cover
@@ -743,10 +1076,15 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                                             NEW
                                         </span>
                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1.5">
-                                            {!(existingImages.length === 0 && idx === 0) && (
+                                            {!(
+                                                existingImages.length === 0 &&
+                                                idx === 0
+                                            ) && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => moveToFront('new', idx)}
+                                                    onClick={() =>
+                                                        moveToFront('new', idx)
+                                                    }
                                                     className="text-[10px] bg-white text-gray-800 px-2 py-1 rounded font-semibold hover:bg-gray-100"
                                                 >
                                                     Set Cover
@@ -789,9 +1127,10 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                         </p>
                     </div>
 
-                    {/* Sizes */}
                     <div>
-                        <label className="text-sm font-medium mb-2 block">Stock by Size</label>
+                        <label className="text-sm font-medium mb-2 block">
+                            Stock by Size
+                        </label>
                         <div className="grid grid-cols-3 gap-2">
                             {sizes.map((s, i) => (
                                 <div key={s.size}>

@@ -1,18 +1,20 @@
-import { Sparkles, CheckCircle2, Circle, AlertCircle, Plus, ArrowRight, Lightbulb } from 'lucide-react';
+import { Sparkles, CheckCircle2, Circle, Plus, Lightbulb } from 'lucide-react';
 import { analyzeOutfitHarmony } from '../../data/mixMatchData';
+import { getColorHex } from '../ColorPicker';
 
 export default function OutfitIntelligence({
-    canvasGarments = [],
-    onAddSuggestedGarment,
-}) {
-    const analysis = analyzeOutfitHarmony(canvasGarments);
-    const { score, status, grade, advice, colors, missingEssentials, pairSuggestions } = analysis;
+                                               canvasGarments = [],
+                                               fullCatalog = [],
+                                               onAddSuggestedGarment,
+                                           }) {
+    const analysis = analyzeOutfitHarmony(canvasGarments, fullCatalog);
+    const { score, status, grade, advice, colors, missingEssentials, pairSuggestions } =
+        analysis;
 
-    // Determine color gauge
-    let strokeColor = '#ec4899'; // Brand Pink
-    if (score >= 90) strokeColor = '#10b981'; // Emerald
-    else if (score >= 75) strokeColor = '#3b82f6'; // Blue
-    else if (score >= 50) strokeColor = '#f59e0b'; // Amber
+    let strokeColor = '#ec4899';
+    if (score >= 90) strokeColor = '#10b981';
+    else if (score >= 75) strokeColor = '#3b82f6';
+    else if (score >= 50) strokeColor = '#f59e0b';
 
     const categories = new Set(canvasGarments.map((g) => g.category));
     const hasTopOrDress = categories.has('Tops') || categories.has('Dresses');
@@ -28,7 +30,9 @@ export default function OutfitIntelligence({
                     <div className="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center">
                         <Sparkles size={15} />
                     </div>
-                    <h3 className="font-bold text-gray-900 text-sm">Outfit Harmony & AI Stylist</h3>
+                    <h3 className="font-bold text-gray-900 text-sm">
+                        Outfit Harmony &amp; AI Stylist
+                    </h3>
                 </div>
                 {canvasGarments.length > 0 && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
@@ -37,9 +41,8 @@ export default function OutfitIntelligence({
                 )}
             </div>
 
-            {/* Harmony Score & Meter */}
+            {/* Harmony score gauge */}
             <div className="flex items-center gap-4 p-3 bg-gradient-to-r from-purple-50/50 via-pink-50/30 to-rose-50/40 rounded-xl border border-purple-100/80">
-                {/* Circular Gauge */}
                 <div className="relative w-16 h-16 flex-shrink-0 flex items-center justify-center">
                     <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                         <path
@@ -60,12 +63,15 @@ export default function OutfitIntelligence({
                         />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-sm font-extrabold text-gray-900 leading-none">{score}%</span>
-                        <span className="text-[8px] uppercase tracking-tighter text-gray-500 mt-0.5">Match</span>
+                        <span className="text-sm font-extrabold text-gray-900 leading-none">
+                            {score}%
+                        </span>
+                        <span className="text-[8px] uppercase tracking-tighter text-gray-500 mt-0.5">
+                            Match
+                        </span>
                     </div>
                 </div>
 
-                {/* Score Summary */}
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                         <span className="text-xs font-bold text-gray-900">{status}</span>
@@ -76,7 +82,7 @@ export default function OutfitIntelligence({
                 </div>
             </div>
 
-            {/* Checklist of Essentials */}
+            {/* Completeness checklist */}
             <div>
                 <h4 className="text-[10px] uppercase font-bold text-gray-400 mb-2 tracking-wider">
                     Completeness Checklist
@@ -144,7 +150,7 @@ export default function OutfitIntelligence({
                 </div>
             </div>
 
-            {/* Active Color Palette Chips */}
+            {/* Active color palette */}
             {colors.length > 0 && (
                 <div>
                     <h4 className="text-[10px] uppercase font-bold text-gray-400 mb-1.5 tracking-wider">
@@ -157,7 +163,7 @@ export default function OutfitIntelligence({
                                 className="flex items-center gap-1.5 px-2 py-1 bg-gray-50 border border-gray-200 rounded-lg text-[10px]"
                             >
                                 <span
-                                    style={{ backgroundColor: c.hex }}
+                                    style={{ backgroundColor: getColorHex(c.name) }}
                                     className="w-3 h-3 rounded-full border border-gray-300 shadow-inner"
                                 />
                                 <span className="font-medium text-gray-700">{c.name}</span>
@@ -167,14 +173,16 @@ export default function OutfitIntelligence({
                 </div>
             )}
 
-            {/* Smart "Pairs Well With" Recommendations */}
+            {/* Pair suggestions */}
             {pairSuggestions?.length > 0 && (
                 <div className="pt-2 border-t border-gray-100">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-[10px] uppercase font-bold text-brand-600 tracking-wider flex items-center gap-1">
                             <Lightbulb size={12} /> Stylist Recommendations:
                         </span>
-                        <span className="text-[10px] text-gray-400">Complete this look</span>
+                        <span className="text-[10px] text-gray-400">
+                            Complete this look
+                        </span>
                     </div>
 
                     <div className="space-y-2">
@@ -194,7 +202,8 @@ export default function OutfitIntelligence({
                                             {item.name}
                                         </p>
                                         <p className="text-[10px] text-gray-500">
-                                            {item.category} • LKR {item.price?.toLocaleString()}
+                                            {item.category} • LKR{' '}
+                                            {item.price?.toLocaleString()}
                                         </p>
                                     </div>
                                 </div>

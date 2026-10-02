@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Search, Sparkles, Plus, Check, Filter, X, GripVertical } from 'lucide-react';
+import { getColorHex } from '../ColorPicker';
 
 const CATEGORIES = [
     { label: 'All', value: 'All' },
@@ -11,12 +12,15 @@ const CATEGORIES = [
     { label: 'Accessories', value: 'Accessories', icon: '👜' },
 ];
 
+// Colors that need an inner shadow so they don't disappear on white bg
+const LIGHT_COLORS = ['white', 'cream', 'beige', 'blush pink', 'mint', 'sky blue'];
+
 export default function GarmentCatalog({
-    garments = [],
-    activeGarmentIds = new Set(),
-    onAddGarment,
-    onRemoveGarment,
-}) {
+                                           garments = [],
+                                           activeGarmentIds = new Set(),
+                                           onAddGarment,
+                                           onRemoveGarment,
+                                       }) {
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedColor, setSelectedColor] = useState('');
@@ -27,12 +31,15 @@ export default function GarmentCatalog({
     ).slice(0, 10);
 
     const filteredGarments = garments.filter((g) => {
-        const matchesCategory = selectedCategory === 'All' || g.category === selectedCategory;
+        const matchesCategory =
+            selectedCategory === 'All' || g.category === selectedCategory;
         const matchesSearch =
             !searchQuery ||
             g.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
             g.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            g.styleTags?.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+            g.styleTags?.some((t) =>
+                t.toLowerCase().includes(searchQuery.toLowerCase())
+            );
         const matchesColor = !selectedColor || g.colors?.includes(selectedColor);
         return matchesCategory && matchesSearch && matchesColor;
     });
@@ -67,7 +74,9 @@ export default function GarmentCatalog({
                         <div className="w-7 h-7 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center font-bold text-xs">
                             <Sparkles size={14} />
                         </div>
-                        <h2 className="font-bold text-gray-900 text-sm">Wardrobe Catalog</h2>
+                        <h2 className="font-bold text-gray-900 text-sm">
+                            Wardrobe Catalog
+                        </h2>
                     </div>
                     <span className="text-[11px] font-medium text-gray-500 bg-white px-2 py-0.5 rounded-full border border-gray-200">
                         {filteredGarments.length} pieces
@@ -76,7 +85,10 @@ export default function GarmentCatalog({
 
                 {/* Search Input */}
                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
+                    <Search
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        size={15}
+                    />
                     <input
                         type="text"
                         value={searchQuery}
@@ -134,17 +146,25 @@ export default function GarmentCatalog({
                         )}
                         {availableColors.map((color) => {
                             const isSelected = selectedColor === color;
+                            const hex = getColorHex(color);
+                            const isLight = LIGHT_COLORS.includes(color.toLowerCase());
                             return (
                                 <button
                                     key={color}
                                     type="button"
                                     onClick={() => setSelectedColor(isSelected ? '' : color)}
-                                    className={`px-2 py-0.5 text-[10px] font-medium rounded-full transition ${
+                                    className={`px-2 py-0.5 text-[10px] font-medium rounded-full transition flex items-center gap-1 ${
                                         isSelected
                                             ? 'bg-gray-900 text-white'
                                             : 'bg-white text-gray-600 border border-gray-200 hover:border-gray-400'
                                     }`}
                                 >
+                                    <span
+                                        style={{ backgroundColor: hex }}
+                                        className={`w-2.5 h-2.5 rounded-full border border-gray-300 inline-block ${
+                                            isLight ? 'shadow-inner' : ''
+                                        }`}
+                                    />
                                     {color}
                                 </button>
                             );
@@ -164,11 +184,13 @@ export default function GarmentCatalog({
                 </span>
             </div>
 
-            {/* Garment Cards Grid */}
+            {/* Garment Cards List */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2.5 divide-y divide-gray-100">
                 {filteredGarments.length === 0 ? (
                     <div className="text-center py-12 px-4">
-                        <p className="text-gray-400 text-xs">No garments match your filters</p>
+                        <p className="text-gray-400 text-xs">
+                            No garments match your filters
+                        </p>
                         <button
                             type="button"
                             onClick={() => {
@@ -196,7 +218,7 @@ export default function GarmentCatalog({
                                         : 'bg-white border-transparent hover:border-gray-200 hover:bg-gray-50/80 hover:shadow-sm'
                                 }`}
                             >
-                                {/* Drag Handle */}
+                                {/* Drag handle */}
                                 <div className="text-gray-300 group-hover:text-gray-500 cursor-grab transition">
                                     <GripVertical size={16} />
                                 </div>
@@ -218,7 +240,7 @@ export default function GarmentCatalog({
                                     )}
                                 </div>
 
-                                {/* Garment Details */}
+                                {/* Garment details */}
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-1.5">
                                         <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
@@ -238,26 +260,43 @@ export default function GarmentCatalog({
                                             LKR {garment.price?.toLocaleString()}
                                         </span>
 
-                                        {/* Colors mini-preview */}
+                                        {/* Mini color previews — uses real hex lookup */}
                                         {garment.colors?.length > 0 && (
                                             <div className="flex items-center gap-1">
-                                                {garment.colors.slice(0, 3).map((col) => {
-                                                    const hex = garment.colorHexes?.[col] || '#94a3b8';
-                                                    return (
-                                                        <span
-                                                            key={col}
-                                                            title={col}
-                                                            style={{ backgroundColor: hex }}
-                                                            className="w-2.5 h-2.5 rounded-full border border-gray-300 inline-block"
-                                                        />
-                                                    );
-                                                })}
+                                                {garment.colors
+                                                    .slice(0, 3)
+                                                    .map((col) => {
+                                                        const hex = getColorHex(col);
+                                                        const isLight =
+                                                            LIGHT_COLORS.includes(
+                                                                col.toLowerCase()
+                                                            );
+                                                        return (
+                                                            <span
+                                                                key={col}
+                                                                title={col}
+                                                                style={{
+                                                                    backgroundColor: hex,
+                                                                }}
+                                                                className={`w-2.5 h-2.5 rounded-full border border-gray-300 inline-block ${
+                                                                    isLight
+                                                                        ? 'shadow-inner'
+                                                                        : ''
+                                                                }`}
+                                                            />
+                                                        );
+                                                    })}
+                                                {garment.colors.length > 3 && (
+                                                    <span className="text-[9px] text-gray-400 font-medium">
+                                                        +{garment.colors.length - 3}
+                                                    </span>
+                                                )}
                                             </div>
                                         )}
                                     </div>
                                 </div>
 
-                                {/* Add / Remove Action Button */}
+                                {/* Add / Remove action */}
                                 <div>
                                     {isOnCanvas ? (
                                         <button
