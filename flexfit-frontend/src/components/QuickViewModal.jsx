@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, ShoppingBag, Loader2, Heart } from 'lucide-react';
+import { X, ShoppingBag, Loader2, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import SizeAdvisor from './SizeAdvisor';
 import ProductReviews from './ProductReviews';
 import AddToWishlistModal from './AddToWishlistModal';
+import { getColorHex } from './ColorPicker';
 
 export default function QuickViewModal({ product, onClose }) {
     const [size, setSize] = useState('');
@@ -15,15 +16,26 @@ export default function QuickViewModal({ product, onClose }) {
     const [loading, setLoading] = useState(false);
     const [showWishlist, setShowWishlist] = useState(false);
 
+    // Gallery state
+    const images = product.images?.length
+        ? product.images
+        : ['https://via.placeholder.com/600?text=No+Image'];
+    const [activeImage, setActiveImage] = useState(0);
+
     const { addToCart } = useCart();
     const { user } = useAuth();
     const { isProductSaved } = useWishlist();
     const navigate = useNavigate();
 
     const saved = isProductSaved(product._id);
-
     const selectedSize = product.sizes?.find((s) => s.size === size);
     const maxStock = selectedSize?.stock || 0;
+    const hasMultiple = images.length > 1;
+
+    const goPrev = () =>
+        setActiveImage((i) => (i === 0 ? images.length - 1 : i - 1));
+    const goNext = () =>
+        setActiveImage((i) => (i === images.length - 1 ? 0 : i + 1));
 
     const handleAdd = async () => {
         if (!user) return navigate('/login');
@@ -33,6 +45,9 @@ export default function QuickViewModal({ product, onClose }) {
         setLoading(false);
         onClose();
     };
+
+    // Colors we consider "light" so the checkmark/ring is visible on white
+    const LIGHT_COLORS = ['white', 'cream', 'beige', 'blush pink', 'mint', 'sky blue'];
 
     return (
         <>
@@ -45,14 +60,68 @@ export default function QuickViewModal({ product, onClose }) {
                     onClick={(e) => e.stopPropagation()}
                 >
                     <div className="grid md:grid-cols-2">
-                        <div className="aspect-square bg-gray-100">
-                            <img
-                                src={product.images?.[0]}
-                                alt={product.name}
-                                className="w-full h-full object-cover rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none"
-                            />
+                        {/* ── IMAGE GALLERY (left column) ───────────── */}
+                        <div className="bg-gray-100 p-4 md:rounded-l-2xl flex flex-col gap-3">
+                            {/* Main image with arrows */}
+                            <div className="relative aspect-square rounded-xl overflow-hidden bg-white">
+                                <img
+                                    src={images[activeImage]}
+                                    alt={`${product.name} – view ${activeImage + 1}`}
+                                    className="w-full h-full object-cover transition-opacity duration-200"
+                                />
+
+                                {hasMultiple && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={goPrev}
+                                            className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center transition"
+                                            title="Previous image"
+                                        >
+                                            <ChevronLeft size={18} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={goNext}
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center transition"
+                                            title="Next image"
+                                        >
+                                            <ChevronRight size={18} />
+                                        </button>
+
+                                        <div className="absolute bottom-2 right-2 text-[10px] font-semibold bg-black/60 text-white px-2 py-0.5 rounded-full">
+                                            {activeImage + 1} / {images.length}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+
+                            {/* Thumbnail strip */}
+                            {hasMultiple && (
+                                <div className="flex gap-2 overflow-x-auto pb-1">
+                                    {images.map((src, idx) => (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            onClick={() => setActiveImage(idx)}
+                                            className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition ${
+                                                activeImage === idx
+                                                    ? 'border-brand-600 ring-2 ring-brand-200'
+                                                    : 'border-gray-200 hover:border-gray-400'
+                                            }`}
+                                        >
+                                            <img
+                                                src={src}
+                                                alt={`Thumbnail ${idx + 1}`}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
+                        {/* ── DETAILS (right column) ────────────────── */}
                         <div className="p-8 relative">
                             {/* Close button */}
                             <button
@@ -63,7 +132,7 @@ export default function QuickViewModal({ product, onClose }) {
                                 <X size={20} />
                             </button>
 
-                            {/* Wishlist heart (top-right, offset from close) */}
+                            {/* Wishlist heart */}
                             <button
                                 type="button"
                                 onClick={() => setShowWishlist(true)}
@@ -72,7 +141,9 @@ export default function QuickViewModal({ product, onClose }) {
                             >
                                 <Heart
                                     size={20}
-                                    className={saved ? 'fill-brand-600 text-brand-600' : 'text-gray-500'}
+                                    className={
+                                        saved ? 'fill-brand-600 text-brand-600' : 'text-gray-500'
+                                    }
                                 />
                             </button>
 
@@ -89,13 +160,11 @@ export default function QuickViewModal({ product, onClose }) {
                                 {product.description}
                             </p>
 
+                            {/* ── Size ────────────────────────────────── */}
                             <div className="mt-6">
-                                <div className="flex items-center justify-between mb-2">
-                                    <label className="text-sm font-medium text-gray-700 block">
-                                        Size
-                                    </label>
-                                </div>
-
+                                <label className="text-sm font-medium text-gray-700 block mb-2">
+                                    Size
+                                </label>
                                 <SizeAdvisor
                                     onRecommend={(recSize) => {
                                         const sizeExists = product.sizes?.some(
@@ -107,7 +176,6 @@ export default function QuickViewModal({ product, onClose }) {
                                         }
                                     }}
                                 />
-
                                 <div className="flex flex-wrap gap-2 mt-2">
                                     {product.sizes?.map((s) => (
                                         <button
@@ -131,29 +199,57 @@ export default function QuickViewModal({ product, onClose }) {
                                 </div>
                             </div>
 
+                            {/* ── Colors (visual swatches) ────────────── */}
                             {product.colors?.length > 0 && (
                                 <div className="mt-5">
                                     <label className="text-sm font-medium text-gray-700 mb-2 block">
-                                        Color
+                                        Color{' '}
+                                        {color && (
+                                            <span className="text-gray-400 font-normal">
+                                                — {color}
+                                            </span>
+                                        )}
                                     </label>
-                                    <div className="flex flex-wrap gap-2">
-                                        {product.colors.map((c) => (
-                                            <button
-                                                key={c}
-                                                onClick={() => setColor(c)}
-                                                className={`px-3 py-1.5 rounded-lg border text-sm transition ${
-                                                    color === c
-                                                        ? 'border-brand-600 bg-brand-50 text-brand-700'
-                                                        : 'border-gray-200'
-                                                }`}
-                                            >
-                                                {c}
-                                            </button>
-                                        ))}
+                                    <div className="flex flex-wrap gap-2.5">
+                                        {product.colors.map((c) => {
+                                            const hex = getColorHex(c);
+                                            const isSelected = color === c;
+                                            const isLight = LIGHT_COLORS.includes(
+                                                c.toLowerCase()
+                                            );
+                                            return (
+                                                <button
+                                                    key={c}
+                                                    type="button"
+                                                    onClick={() => setColor(c)}
+                                                    title={c}
+                                                    aria-label={c}
+                                                    style={{ backgroundColor: hex }}
+                                                    className={`w-9 h-9 rounded-full border-2 transition-transform hover:scale-110 relative ${
+                                                        isSelected
+                                                            ? 'border-brand-600 ring-2 ring-brand-300 scale-110'
+                                                            : 'border-gray-300'
+                                                    } ${isLight ? 'shadow-inner' : ''}`}
+                                                >
+                                                    {isSelected && (
+                                                        <span className="absolute inset-0 flex items-center justify-center">
+                                                            <span
+                                                                className={`w-2 h-2 rounded-full ${
+                                                                    isLight
+                                                                        ? 'bg-gray-700'
+                                                                        : 'bg-white'
+                                                                }`}
+                                                            />
+                                                        </span>
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             )}
 
+                            {/* ── Quantity ────────────────────────────── */}
                             <div className="mt-5">
                                 <label className="text-sm font-medium text-gray-700 mb-2 block">
                                     Quantity
@@ -180,6 +276,7 @@ export default function QuickViewModal({ product, onClose }) {
                                 </div>
                             </div>
 
+                            {/* ── Add to Cart ─────────────────────────── */}
                             <button
                                 onClick={handleAdd}
                                 disabled={loading || !size}
@@ -193,7 +290,7 @@ export default function QuickViewModal({ product, onClose }) {
                                 Add to Cart
                             </button>
 
-                            {/* Save to Wishlist (secondary action) */}
+                            {/* ── Save to Wishlist ────────────────────── */}
                             <button
                                 type="button"
                                 onClick={() => setShowWishlist(true)}

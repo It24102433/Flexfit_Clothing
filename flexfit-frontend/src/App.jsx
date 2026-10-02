@@ -22,6 +22,8 @@ import AdminDashboard from './pages/AdminDashboard';
 import MixAndMatch from './pages/MixAndMatch';
 import Wishlist from './pages/Wishlist';
 import PublicWishlist from './pages/PublicWishlist';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 export default function App() {
     return (
@@ -40,6 +42,8 @@ export default function App() {
                             <Route path="/products" element={<ProductList />} />
                             <Route path="/mix-and-match" element={<MixAndMatch />} />
                             <Route path="/outfit-builder" element={<MixAndMatch />} />
+                            <Route path="/forgot-password" element={<ForgotPassword />} />
+                            <Route path="/reset-password/:token" element={<ResetPassword />} />
 
                             {/* Public — no auth required (friends can view shared links) */}
                             <Route path="/wishlist/shared/:token" element={<PublicWishlist />} />

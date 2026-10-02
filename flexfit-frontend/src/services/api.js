@@ -21,7 +21,7 @@ api.interceptors.response.use(
     }
 );
 
-// Helper: upload an image file, returns public URL
+// Upload a single image file → returns public URL
 export const uploadImage = async (file) => {
     const formData = new FormData();
     formData.append('image', file);
@@ -29,6 +29,13 @@ export const uploadImage = async (file) => {
         headers: { 'Content-Type': 'multipart/form-data' },
     });
     return data.url;
+};
+
+// Upload many images in parallel → returns array of public URLs (order preserved)
+export const uploadImages = async (files) => {
+    const list = Array.from(files);
+    const urls = await Promise.all(list.map((file) => uploadImage(file)));
+    return urls;
 };
 
 export default api;

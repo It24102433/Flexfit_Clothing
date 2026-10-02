@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Eye, Star, Sparkles, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import QuickViewModal from './QuickViewModal';
@@ -8,20 +8,66 @@ import { useWishlist } from '../context/WishlistContext';
 export default function ProductCard({ product }) {
     const [open, setOpen] = useState(false);
     const [showWishlist, setShowWishlist] = useState(false);
+    const [hoverIndex, setHoverIndex] = useState(0);
+    const intervalRef = useRef(null);
+
     const { isProductSaved } = useWishlist();
     const saved = isProductSaved(product._id);
+
+    const images = product.images?.length
+        ? product.images
+        : ['https://via.placeholder.com/400x533?text=No+Image'];
+    const hasMultiple = images.length > 1;
+
+    // On hover → cycle through images every 900ms. On leave → reset.
+    const handleMouseEnter = () => {
+        if (!hasMultiple) return;
+        intervalRef.current = setInterval(() => {
+            setHoverIndex((i) => (i + 1) % images.length);
+        }, 900);
+    };
+
+    const handleMouseLeave = () => {
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = null;
+        setHoverIndex(0);
+    };
+
+    useEffect(() => () => {
+        if (intervalRef.current) clearInterval(intervalRef.current);
+    }, []);
 
     return (
         <>
             <div className="card group overflow-hidden">
-                <div className="relative aspect-[3/4] bg-gray-100 overflow-hidden">
+                <div
+                    className="relative aspect-[3/4] bg-gray-100 overflow-hidden"
+                    onMouseEnter={handleMouseEnter}
+                    onMouseLeave={handleMouseLeave}
+                >
                     <img
-                        src={product.images?.[0] || 'https://via.placeholder.com/400x533?text=No+Image'}
+                        src={images[hoverIndex]}
                         alt={product.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover transition-opacity duration-300"
                     />
 
-                    {/* Wishlist Heart Button (always visible, top-right) */}
+                    {/* Image dots indicator (bottom-left) */}
+                    {hasMultiple && (
+                        <div className="absolute bottom-3 left-3 flex items-center gap-1 z-10">
+                            {images.map((_, idx) => (
+                                <span
+                                    key={idx}
+                                    className={`w-1.5 h-1.5 rounded-full transition-all ${
+                                        hoverIndex === idx
+                                            ? 'bg-white w-4'
+                                            : 'bg-white/60'
+                                    }`}
+                                />
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Wishlist heart */}
                     <button
                         type="button"
                         onClick={(e) => {
@@ -66,7 +112,9 @@ export default function ProductCard({ product }) {
                 </div>
 
                 <div className="p-4">
-                    <p className="text-xs text-gray-500 uppercase tracking-wide">{product.category}</p>
+                    <p className="text-xs text-gray-500 uppercase tracking-wide">
+                        {product.category}
+                    </p>
                     <h3 className="font-medium text-gray-900 mt-1 truncate">{product.name}</h3>
                     <div className="flex items-center justify-between mt-2">
                         <p className="font-bold text-gray-900">

@@ -4,11 +4,12 @@ import {
     Store, X, Edit2, Trash2, Save, Upload, Mail
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import api, { uploadImage } from '../services/api';
+import api, { uploadImages } from '../services/api';
 import Loader from '../components/Loader';
 import LowStockBanner from '../components/LowStockBanner';
 import toast from 'react-hot-toast';
 import PromotionsTab from '../components/PromotionsTab';
+import ColorPicker from '../components/ColorPicker';
 
 const CATEGORIES = ['Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Footwear', 'Accessories'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -496,30 +497,85 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
             : SIZES.map((s) => ({ size: s, stock: 0 }))
     );
 
-    const [imageFile, setImageFile] = useState(null);
-    const [imagePreview, setImagePreview] = useState(product?.images?.[0] || '');
+    // NEW: color state
+    const [colors, setColors] = useState(product?.colors || []);
+
+    // Images state (unchanged from your current file)
+    const [existingImages, setExistingImages] = useState(product?.images || []);
+    const [newFiles, setNewFiles] = useState([]);
+    const [newPreviews, setNewPreviews] = useState([]);
+
     const [uploading, setUploading] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const handleFileChange = (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        if (file.size > 5 * 1024 * 1024) return toast.error('Image must be under 5 MB');
-        setImageFile(file);
-        setImagePreview(URL.createObjectURL(file));
+        const picked = Array.from(e.target.files || []);
+        if (!picked.length) return;
+
+        const tooBig = picked.find((f) => f.size > 5 * 1024 * 1024);
+        if (tooBig) return toast.error(`"${tooBig.name}" exceeds 5 MB`);
+
+        const room = 6 - existingImages.length - newFiles.length;
+        const accepted = picked.slice(0, Math.max(0, room));
+
+        if (accepted.length < picked.length) {
+            toast(`Only ${room} more image${room === 1 ? '' : 's'} allowed (max 6)`, {
+                icon: 'ℹ️',
+            });
+        }
+
+        setNewFiles((prev) => [...prev, ...accepted]);
+        setNewPreviews((prev) => [...prev, ...accepted.map((f) => URL.createObjectURL(f))]);
+    };
+
+    const removeExisting = (idx) =>
+        setExistingImages((prev) => prev.filter((_, i) => i !== idx));
+
+    const removeNew = (idx) => {
+        URL.revokeObjectURL(newPreviews[idx]);
+        setNewFiles((prev) => prev.filter((_, i) => i !== idx));
+        setNewPreviews((prev) => prev.filter((_, i) => i !== idx));
+    };
+
+    const moveToFront = (type, idx) => {
+        if (type === 'existing') {
+            const copy = [...existingImages];
+            const [moved] = copy.splice(idx, 1);
+            setExistingImages([moved, ...copy]);
+        } else {
+            const filesCopy = [...newFiles];
+            const prevCopy = [...newPreviews];
+            const [movedFile] = filesCopy.splice(idx, 1);
+            const [movedPrev] = prevCopy.splice(idx, 1);
+            setNewFiles([movedFile, ...filesCopy]);
+            setNewPreviews([movedPrev, ...prevCopy]);
+        }
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        // NEW: validate colors
+        if (colors.length === 0) {
+            return toast.error('Please select at least one available color');
+        }
+
         setLoading(true);
         try {
-            let imageUrl =
-                product?.images?.[0] ||
-                'https://via.placeholder.com/400x533?text=Product';
-            if (imageFile) {
+            let uploadedUrls = [];
+            if (newFiles.length > 0) {
                 setUploading(true);
-                imageUrl = await uploadImage(imageFile);
+                uploadedUrls = await uploadImages(newFiles);
                 setUploading(false);
+            }
+
+            const allImages = [...existingImages, ...uploadedUrls];
+
+            if (allImages.length === 0) {
+                toast.error('Please add at least one image');
+                setLoading(false);
+                setUploading(false);
+                return;
             }
 
             const payload = {
@@ -527,9 +583,9 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                 description: form.description,
                 category: form.category,
                 price: Number(form.price),
-                images: [imageUrl],
-                colors: product?.colors || ['Black', 'White'],
+                images: allImages,
                 sizes,
+                colors,          // ← now vendor-controlled
             };
 
             if (isEdit) {
@@ -547,6 +603,8 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
             setUploading(false);
         }
     };
+
+    const totalImages = existingImages.length + newFiles.length;
 
     return (
         <div
@@ -567,6 +625,7 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
+                    {/* Name */}
                     <div>
                         <label className="text-sm font-medium mb-1.5 block">Product Name</label>
                         <input
@@ -577,27 +636,25 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                         />
                     </div>
 
+                    {/* Description */}
                     <div>
                         <label className="text-sm font-medium mb-1.5 block">Description</label>
                         <textarea
                             value={form.description}
-                            onChange={(e) =>
-                                setForm({ ...form, description: e.target.value })
-                            }
+                            onChange={(e) => setForm({ ...form, description: e.target.value })}
                             className="input-field"
                             rows="2"
                             required
                         />
                     </div>
 
+                    {/* Category + Price */}
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="text-sm font-medium mb-1.5 block">Category</label>
                             <select
                                 value={form.category}
-                                onChange={(e) =>
-                                    setForm({ ...form, category: e.target.value })
-                                }
+                                onChange={(e) => setForm({ ...form, category: e.target.value })}
                                 className="input-field"
                             >
                                 {CATEGORIES.map((c) => (
@@ -606,57 +663,135 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                             </select>
                         </div>
                         <div>
-                            <label className="text-sm font-medium mb-1.5 block">
-                                Price (LKR)
-                            </label>
+                            <label className="text-sm font-medium mb-1.5 block">Price (LKR)</label>
                             <input
                                 type="number"
                                 value={form.price}
-                                onChange={(e) =>
-                                    setForm({ ...form, price: e.target.value })
-                                }
+                                onChange={(e) => setForm({ ...form, price: e.target.value })}
                                 className="input-field"
                                 required
                             />
                         </div>
                     </div>
 
+                    {/* ── NEW: Colors ───────────────────────────── */}
+                    <div className="bg-white rounded-xl border border-gray-200 p-4">
+                        <ColorPicker colors={colors} onChange={setColors} max={8} />
+                    </div>
+
+                    {/* Images (unchanged) */}
                     <div>
-                        <label className="text-sm font-medium mb-1.5 block">
-                            Product Image
-                        </label>
-                        <div className="flex items-center gap-4">
-                            <label className="flex-1 cursor-pointer">
+                        <div className="flex items-center justify-between mb-1.5">
+                            <label className="text-sm font-medium">
+                                Product Images{' '}
+                                <span className="text-gray-400">({totalImages}/6)</span>
+                            </label>
+                            <span className="text-[11px] text-gray-500">
+                                First image is the cover
+                            </span>
+                        </div>
+
+                        {totalImages > 0 && (
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 mb-3">
+                                {existingImages.map((url, idx) => (
+                                    <div
+                                        key={`ex-${idx}`}
+                                        className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 bg-gray-50 group"
+                                    >
+                                        <img
+                                            src={url}
+                                            alt={`Existing ${idx + 1}`}
+                                            className="w-full h-full object-cover"
+                                        />
+                                        {idx === 0 && (
+                                            <span className="absolute top-1 left-1 text-[9px] font-bold bg-brand-600 text-white px-1.5 py-0.5 rounded-full">
+                                                COVER
+                                            </span>
+                                        )}
+                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1.5">
+                                            {idx !== 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => moveToFront('existing', idx)}
+                                                    className="text-[10px] bg-white text-gray-800 px-2 py-1 rounded font-semibold hover:bg-gray-100"
+                                                >
+                                                    Set Cover
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => removeExisting(idx)}
+                                                className="w-7 h-7 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center"
+                                            >
+                                                <Trash2 size={12} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {newPreviews.map((url, idx) => (
+                                    <div
+                                        key={`new-${idx}`}
+                                        className="relative aspect-square rounded-lg overflow-hidden border-2 border-dashed border-brand-300 bg-brand-50/40 group"
+                                    >
+                                        <img
+                                            src={url}
+                                            alt={`New ${idx + 1}`}
+                                            className="w-full h-full object-cover"
+                                        />
+                                        <span className="absolute top-1 right-1 text-[9px] font-bold bg-amber-500 text-white px-1.5 py-0.5 rounded-full">
+                                            NEW
+                                        </span>
+                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1.5">
+                                            {!(existingImages.length === 0 && idx === 0) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => moveToFront('new', idx)}
+                                                    className="text-[10px] bg-white text-gray-800 px-2 py-1 rounded font-semibold hover:bg-gray-100"
+                                                >
+                                                    Set Cover
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => removeNew(idx)}
+                                                className="w-7 h-7 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center"
+                                            >
+                                                <Trash2 size={12} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {totalImages < 6 && (
+                            <label className="cursor-pointer">
                                 <input
                                     type="file"
                                     accept="image/*"
+                                    multiple
                                     onChange={handleFileChange}
                                     className="hidden"
                                 />
-                                <div className="border-2 border-dashed border-gray-300 hover:border-brand-500 rounded-lg p-4 flex items-center justify-center gap-2 text-gray-600 transition">
+                                <div className="border-2 border-dashed border-gray-300 hover:border-brand-500 hover:bg-brand-50/30 rounded-lg p-4 flex items-center justify-center gap-2 text-gray-600 transition">
                                     <Upload size={18} />
-                                    <span className="text-sm">
-                                        {imageFile ? imageFile.name : 'Click to choose image'}
+                                    <span className="text-sm font-medium">
+                                        {totalImages === 0
+                                            ? 'Click to upload images'
+                                            : 'Add more images'}
                                     </span>
                                 </div>
                             </label>
-                            {imagePreview && (
-                                <img
-                                    src={imagePreview}
-                                    alt="Preview"
-                                    className="w-20 h-24 object-cover rounded-lg border"
-                                />
-                            )}
-                        </div>
+                        )}
                         <p className="text-xs text-gray-500 mt-1">
-                            JPG, PNG, WEBP or GIF • Max 5 MB
+                            JPG, PNG, WEBP or GIF • Max 5 MB each • Up to 6 images
                         </p>
                     </div>
 
+                    {/* Sizes */}
                     <div>
-                        <label className="text-sm font-medium mb-2 block">
-                            Stock by Size
-                        </label>
+                        <label className="text-sm font-medium mb-2 block">Stock by Size</label>
                         <div className="grid grid-cols-3 gap-2">
                             {sizes.map((s, i) => (
                                 <div key={s.size}>
@@ -693,7 +828,7 @@ function ProductFormModal({ mode, product, vendorId, onClose, onSaved }) {
                             <Save size={18} />
                         )}
                         {uploading
-                            ? 'Uploading image...'
+                            ? 'Uploading images...'
                             : loading
                                 ? 'Saving...'
                                 : isEdit

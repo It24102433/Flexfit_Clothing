@@ -44,37 +44,69 @@ export default function Login() {
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-5">
+                        {/* Email */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                                Email
+                            </label>
                             <div className="relative">
-                                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                                <Mail
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                                    size={18}
+                                />
                                 <input
                                     type="email"
                                     value={form.email}
-                                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                                    onChange={(e) =>
+                                        setForm({ ...form, email: e.target.value })
+                                    }
                                     className="input-field pl-10"
                                     placeholder="you@example.com"
                                 />
                             </div>
-                            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+                            {errors.email && (
+                                <p className="text-red-500 text-xs mt-1">{errors.email}</p>
+                            )}
                         </div>
 
+                        {/* Password (with Forgot link) */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+                            <div className="flex items-center justify-between mb-1.5">
+                                <label className="block text-sm font-medium text-gray-700">
+                                    Password
+                                </label>
+                                <Link
+                                    to="/forgot-password"
+                                    className="text-xs font-medium text-brand-600 hover:underline"
+                                >
+                                    Forgot password?
+                                </Link>
+                            </div>
                             <div className="relative">
-                                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                                <Lock
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                                    size={18}
+                                />
                                 <input
                                     type="password"
                                     value={form.password}
-                                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                                    onChange={(e) =>
+                                        setForm({ ...form, password: e.target.value })
+                                    }
                                     className="input-field pl-10"
                                     placeholder="••••••••"
                                 />
                             </div>
-                            {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
+                            {errors.password && (
+                                <p className="text-red-500 text-xs mt-1">{errors.password}</p>
+                            )}
                         </div>
 
-                        <button type="submit" disabled={loading} className="btn-primary w-full flex justify-center items-center gap-2">
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="btn-primary w-full flex justify-center items-center gap-2"
+                        >
                             {loading && <Loader2 className="animate-spin" size={18} />}
                             {loading ? 'Signing in...' : 'Sign In'}
                         </button>
@@ -82,7 +114,12 @@ export default function Login() {
 
                     <p className="text-center text-sm text-gray-600 mt-6">
                         Don't have an account?{' '}
-                        <Link to="/register" className="text-brand-600 font-medium hover:underline">Sign up</Link>
+                        <Link
+                            to="/register"
+                            className="text-brand-600 font-medium hover:underline"
+                        >
+                            Sign up
+                        </Link>
                     </p>
                 </div>
             </div>

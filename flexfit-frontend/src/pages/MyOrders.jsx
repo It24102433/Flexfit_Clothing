@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Package, Download, RefreshCw } from 'lucide-react';
+import { Package, Download, RefreshCw, XCircle } from 'lucide-react';
 import api from '../services/api';
 import Loader from '../components/Loader';
+import CancelOrderModal from '../components/CancelOrderModal';
+import { useCart } from '../context/CartContext';
 import toast from 'react-hot-toast';
 
 const STATUS_COLORS = {
@@ -17,6 +19,9 @@ export default function MyOrders() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [downloading, setDownloading] = useState(null);
+    const [cancelling, setCancelling] = useState(null);   // order being cancelled
+
+    const { refreshCart } = useCart();
 
     const loadOrders = async () => {
         setLoading(true);
@@ -50,6 +55,14 @@ export default function MyOrders() {
         } finally {
             setDownloading(null);
         }
+    };
+
+    // Only Pending + unpaid orders can be cancelled
+    const canCancel = (order) => !order.isPaid && order.status === 'Pending';
+
+    const handleCancelled = () => {
+        loadOrders();
+        refreshCart();   // cart badge updates because backend restored items
     };
 
     if (loading) return <Loader />;
@@ -94,10 +107,12 @@ export default function MyOrders() {
                                     </p>
                                 </div>
                                 <div className="text-right">
-                  <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] || 'bg-gray-100'}`}>
-                    {order.status}
-                  </span>
-                                    <p className="text-lg font-bold mt-2">LKR {order.totalPrice.toLocaleString()}</p>
+                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] || 'bg-gray-100'}`}>
+                                        {order.status}
+                                    </span>
+                                    <p className="text-lg font-bold mt-2">
+                                        LKR {order.totalPrice.toLocaleString()}
+                                    </p>
                                     <p className={`text-xs mt-0.5 ${order.isPaid ? 'text-green-600' : 'text-amber-600'}`}>
                                         {order.isPaid ? '● Paid' : '● Payment pending'}
                                     </p>
@@ -124,7 +139,7 @@ export default function MyOrders() {
                                     {order.items.length} item{order.items.length > 1 ? 's' : ''} •
                                     {' '}Shipping to {order.shippingAddress.city}
                                 </p>
-                                <div className="flex gap-2">
+                                <div className="flex gap-3 items-center">
                                     <button
                                         onClick={() => downloadInvoice(order._id, order.orderNumber)}
                                         disabled={downloading === order._id}
@@ -133,17 +148,36 @@ export default function MyOrders() {
                                         <Download size={16} />
                                         {downloading === order._id ? 'Downloading...' : 'Invoice'}
                                     </button>
+
                                     <Link
                                         to={`/order-success/${order._id}`}
                                         className="text-gray-600 hover:text-gray-800 text-sm font-medium"
                                     >
                                         View details
                                     </Link>
+
+                                    {canCancel(order) && (
+                                        <button
+                                            onClick={() => setCancelling(order)}
+                                            className="text-red-600 hover:text-red-700 text-sm font-semibold flex items-center gap-1 border border-red-200 hover:border-red-300 rounded-lg px-2.5 py-1 transition"
+                                        >
+                                            <XCircle size={15} /> Cancel Order
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     ))}
                 </div>
+            )}
+
+            {/* Cancel modal */}
+            {cancelling && (
+                <CancelOrderModal
+                    order={cancelling}
+                    onClose={() => setCancelling(null)}
+                    onCancelled={handleCancelled}
+                />
             )}
         </div>
     );
