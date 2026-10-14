@@ -21,33 +21,55 @@ import PromotionsTab from '../components/PromotionsTab';
 export default function AdminDashboard() {
     const [tab, setTab] = useState('users');
     return (
-        <div className="max-w-7xl mx-auto px-4 py-8">
-            <h1 className="text-3xl font-bold mb-2">Admin Dashboard</h1>
-            <p className="text-gray-600 mb-6">
-                Manage users, products, orders, and returns
-            </p>
+        <div className="min-h-screen bg-gray-50">
+            {/* ── Premium Header ── */}
+            <div className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 text-white">
+                <div className="max-w-7xl mx-auto px-4 py-8">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-xs font-semibold px-3 py-1.5 rounded-full mb-3 border border-white/20">
+                                <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
+                                Administrator Panel
+                            </div>
+                            <h1 className="text-3xl font-black tracking-tight">Admin Dashboard</h1>
+                            <p className="text-gray-400 mt-1 text-sm">Manage users, products, orders, returns & promotions</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl px-4 py-3 text-center min-w-[80px]">
+                                <p className="text-xs text-gray-400 uppercase tracking-wide">System</p>
+                                <p className="text-sm font-bold text-emerald-400 mt-0.5">Online</p>
+                            </div>
+                        </div>
+                    </div>
 
-            <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-                {TABS.map(({ id, label, icon: Icon }) => (
-                    <button
-                        key={id}
-                        onClick={() => setTab(id)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition ${
-                            tab === id
-                                ? 'bg-brand-600 text-white'
-                                : 'bg-white border border-gray-200 hover:border-brand-400'
-                        }`}
-                    >
-                        <Icon size={16} /> {label}
-                    </button>
-                ))}
+                    {/* ── Tab Navigation ── */}
+                    <div className="flex gap-1 mt-6 overflow-x-auto scrollbar-none pb-px">
+                        {TABS.map(({ id, label, icon: Icon }) => (
+                            <button
+                                key={id}
+                                onClick={() => setTab(id)}
+                                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap transition-all duration-200 ${
+                                    tab === id
+                                        ? 'bg-white text-gray-900 shadow-lg shadow-black/20'
+                                        : 'text-gray-400 hover:text-white hover:bg-white/10'
+                                }`}
+                            >
+                                <Icon size={16} />
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
 
-            {tab === 'users' && <UsersTab />}
-            {tab === 'products' && <ProductsTab />}
-            {tab === 'orders' && <OrdersTab />}
-            {tab === 'returns' && <ReturnsTab />}
-            {tab === 'promotions' && <PromotionsTab />}
+            {/* ── Tab Content ── */}
+            <div className="max-w-7xl mx-auto px-4 py-8">
+                {tab === 'users' && <UsersTab />}
+                {tab === 'products' && <ProductsTab />}
+                {tab === 'orders' && <OrdersTab />}
+                {tab === 'returns' && <ReturnsTab />}
+                {tab === 'promotions' && <PromotionsTab />}
+            </div>
         </div>
     );
 }

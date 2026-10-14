@@ -1,10 +1,44 @@
 const { GoogleGenAI } = require('@google/genai');
 const Product = require('../models/Product');
 
+// Predefined logical responses for common queries
+const logicalResponses = {
+    "hello": "Hello! I am FlexFit Assistant. How can I help you today?",
+    "hi": "Hi there! Welcome to FlexFit. What can I do for you?",
+    "shipping": "We offer standard (3-5 days) and express (1-2 days) shipping. Free shipping on orders over LKR 10,000!",
+    "delivery": "We offer standard (3-5 days) and express (1-2 days) shipping. Free shipping on orders over LKR 10,000!",
+    "return": "You can return products within 14 days of purchase. Please visit our returns page for more details.",
+    "refund": "You can return products within 14 days of purchase. Please visit our returns page for more details.",
+    "contact": "You can reach our support team at support@flexfit.com or call us at +94 11 234 5678.",
+    "support": "You can reach our support team at support@flexfit.com or call us at +94 11 234 5678.",
+    "payment": "We accept Visa, MasterCard, AMEX, and Cash on Delivery (COD).",
+    "track": "You can track your order by navigating to your profile and clicking on 'Orders', then 'Track'."
+};
+
 exports.handleChat = async (req, res, next) => {
     try {
         const { message, history } = req.body;
 
+        // 1. Logical Chatbot Check
+        const lowerMessage = message.toLowerCase();
+        let logicalMatch = null;
+        for (const [key, response] of Object.entries(logicalResponses)) {
+            if (lowerMessage.includes(key)) {
+                logicalMatch = response;
+                break;
+            }
+        }
+
+        // If a logical rule matched, return immediately
+        if (logicalMatch) {
+            return res.json({
+                success: true,
+                response: logicalMatch,
+                products: []
+            });
+        }
+
+        // 2. AI Chatbot Fallback
         if (!process.env.GEMINI_API_KEY) {
             return res.status(500).json({
                 success: false,
@@ -12,10 +46,10 @@ exports.handleChat = async (req, res, next) => {
             });
         }
 
-        // 1. Initialize the new SDK client
+        // Initialize the new SDK client
         const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-        // 2. Fetch products to give as context to the AI
+        // Fetch products to give as context to the AI
         const products = await Product.find({ isActive: true })
             .select('name category price description')
             .limit(50);
@@ -39,27 +73,26 @@ Do NOT make up product IDs. If we don't have what they are looking for, politely
 Keep your responses concise and readable.
 `;
 
-        // 3. Convert history to the new SDK format
+        // Convert history to the new SDK format
         const formattedHistory = (history || []).map(msg => ({
             role: msg.sender === 'user' ? 'user' : 'model',
             parts: [{ text: msg.text }]
         }));
 
-        // 4. Create the chat session using the new client
+        // Create the chat session using the new client and fixed model version
         const chat = ai.chats.create({
             model: 'gemini-3.8-flash',
-            history: [
-                { role: 'user', parts: [{ text: systemPrompt }] },
-                { role: 'model', parts: [{ text: 'Understood. I will assist the user and recommend products using the [PRODUCT:id] format.' }] },
-                ...formattedHistory
-            ]
+            config: {
+                systemInstruction: systemPrompt
+            },
+            history: formattedHistory
         });
 
-        // 5. Send the message and get the response
+        // Send the message and get the response
         const result = await chat.sendMessage({ message });
         const textResponse = result.text;
 
-        // 6. Extract product IDs from the response
+        // Extract product IDs from the response
         const productRegex = /\[PRODUCT:([a-zA-Z0-9]+)\]/g;
         let match;
         const recommendedIds = [];
@@ -73,7 +106,7 @@ Keep your responses concise and readable.
                 .populate('vendor', 'storeName logo');
         }
 
-        // 7. Clean up the text response
+        // Clean up the text response
         const cleanText = textResponse.replace(productRegex, '').trim();
 
         res.json({
@@ -83,6 +116,12 @@ Keep your responses concise and readable.
         });
     } catch (err) {
         console.error('Chatbot error:', err);
-        res.status(500).json({ success: false, message: 'Failed to process chat' });
+        let errorMsg = 'Failed to process chat';
+        let statusCode = 500;
+        if (err.status === 503) {
+            errorMsg = "The AI model is currently experiencing high demand. Please try again in a few moments.";
+            statusCode = 503;
+        }
+        res.status(statusCode).json({ success: false, message: errorMsg });
     }
 };

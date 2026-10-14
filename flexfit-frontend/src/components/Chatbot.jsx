@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { MessageCircle, X, Send, Bot, User, Sparkles } from 'lucide-react';
+import { MessageCircle, X, Send, Bot, User, Sparkles, ChevronUp, ChevronDown } from 'lucide-react';
 import api from '../services/api';
 import QuickViewModal from './QuickViewModal';
 
@@ -12,6 +12,13 @@ export default function Chatbot() {
     const [isTyping, setIsTyping] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const messagesEndRef = useRef(null);
+    const chatContainerRef = useRef(null);
+
+    useEffect(() => {
+        if (isOpen) {
+            // Optional: reset scroll if needed when opened
+        }
+    }, [messages, isOpen, isTyping]);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -42,8 +49,9 @@ export default function Chatbot() {
                 products: data.products || []
             }]);
         } catch (err) {
+            const errorMessage = err.response?.data?.message || "I'm sorry, I'm having trouble connecting to my brain right now. Please make sure the GEMINI_API_KEY is configured.";
             setMessages([...currentMessages, { 
-                text: "I'm sorry, I'm having trouble connecting to my brain right now. Please make sure the GEMINI_API_KEY is configured in the backend .env file.", 
+                text: errorMessage, 
                 sender: 'bot' 
             }]);
         } finally {
@@ -76,7 +84,10 @@ export default function Chatbot() {
                     </div>
 
                     {/* Messages Body */}
-                    <div className="flex-1 p-4 h-[400px] overflow-y-auto bg-slate-50 flex flex-col gap-4">
+                    <div 
+                        ref={chatContainerRef}
+                        className="h-[400px] max-h-[400px] p-4 overflow-y-auto bg-slate-50 flex flex-col gap-4 scroll-smooth"
+                    >
                         {messages.map((msg, i) => (
                             <div key={i} className={`flex gap-2 max-w-[85%] ${msg.sender === 'user' ? 'self-end flex-row-reverse' : 'self-start'}`}>
                                 <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${msg.sender === 'user' ? 'bg-brand-100 text-brand-700' : 'bg-brand-600 text-white'}`}>

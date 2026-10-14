@@ -1,256 +1,243 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, User, LogOut, Menu, Store, Sparkles, Heart } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { ShoppingBag, User, LogOut, Menu, Store, Sparkles, Heart, X, ChevronRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function Navbar() {
     const { user, logout } = useAuth();
     const { itemCount, setDrawerOpen } = useCart();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
+
+    // Detect scroll for glass effect enhancement
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 20);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
+
+    // Close mobile menu on route change
+    useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+
+    const isActive = (path) => location.pathname === path;
+
+    const navLink = (to, label, icon) => (
+        <Link
+            to={to}
+            className={`relative text-sm font-semibold transition-colors duration-200 flex items-center gap-1.5 ${
+                isActive(to)
+                    ? 'text-brand-600'
+                    : 'text-gray-600 hover:text-gray-900'
+            }`}
+        >
+            {icon}
+            {label}
+            {isActive(to) && (
+                <span className="absolute -bottom-[22px] left-0 right-0 h-0.5 bg-gradient-to-r from-brand-500 to-purple-500 rounded-full" />
+            )}
+        </Link>
+    );
 
     return (
-        <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex justify-between items-center h-16">
-                    <Link to="/" className="flex items-center gap-2">
-                        <div className="w-9 h-9 bg-gradient-to-br from-brand-500 to-brand-700 rounded-lg flex items-center justify-center">
-                            <span className="text-white font-bold text-lg">F</span>
-                        </div>
-                        <span className="text-xl font-bold text-gray-900">FlexFit</span>
-                    </Link>
+        <>
+            <nav className={`sticky top-0 z-40 transition-all duration-300 ${
+                scrolled
+                    ? 'bg-white/95 backdrop-blur-xl shadow-md shadow-gray-100/80 border-b border-gray-100'
+                    : 'bg-white/80 backdrop-blur-md border-b border-gray-200/60'
+            }`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex justify-between items-center h-16">
 
-                    <div className="hidden md:flex items-center gap-6">
-                        <Link
-                            to="/products"
-                            className="text-gray-700 hover:text-brand-600 font-medium transition"
-                        >
-                            Shop
+                        {/* ── Logo ── */}
+                        <Link to="/" className="flex items-center gap-2.5 flex-shrink-0">
+                            <div className="w-9 h-9 bg-gradient-to-br from-brand-500 to-brand-700 rounded-xl flex items-center justify-center shadow-md shadow-brand-300/40">
+                                <span className="text-white font-black text-lg leading-none">F</span>
+                            </div>
+                            <span className="text-xl font-black text-gray-900 tracking-tight">FlexFit</span>
                         </Link>
-                        <Link
-                            to="/about"
-                            className="text-gray-700 hover:text-brand-600 font-medium transition"
-                        >
-                            About
-                        </Link>
-                        <Link
-                            to="/mix-and-match"
-                            className="text-gray-700 hover:text-brand-600 font-medium transition flex items-center gap-1.5 group"
-                        >
-                            <Sparkles
-                                size={16}
-                                className="text-brand-500 group-hover:scale-110 transition-transform"
-                            />
-                            <span>Mix &amp; Match</span>
-                            <span className="bg-gradient-to-r from-brand-600 to-purple-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">
-                                Studio
-                            </span>
-                        </Link>
-                        {user?.role === 'vendor' && (
-                            <Link
-                                to="/vendor"
-                                className="text-gray-700 hover:text-brand-600 font-medium flex items-center gap-1"
-                            >
-                                <Store size={16} /> Dashboard
-                            </Link>
-                        )}
-                        {user?.role === 'admin' && (
-                            <Link
-                                to="/admin"
-                                className="text-gray-700 hover:text-brand-600 font-medium"
-                            >
-                                Admin
-                            </Link>
-                        )}
-                        {user && (
-                            <Link
-                                to="/orders"
-                                className="text-gray-700 hover:text-brand-600 font-medium"
-                            >
-                                Orders
-                            </Link>
-                        )}
-                        {user && (
-                            <Link
-                                to="/wishlist"
-                                className="text-gray-700 hover:text-brand-600 font-medium flex items-center gap-1"
-                            >
-                                <Heart size={16} /> Wishlists
-                            </Link>
-                        )}
-                        {user && (
-                            <Link
-                                to="/returns"
-                                className="text-gray-700 hover:text-brand-600 font-medium"
-                            >
-                                Returns
-                            </Link>
-                        )}
-                        {user && (
-                            <Link
-                                to="/cart"
-                                className="text-gray-700 hover:text-brand-600 font-medium"
-                            >
-                                Cart
-                            </Link>
-                        )}
-                    </div>
 
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={() => (user ? setDrawerOpen(true) : navigate('/login'))}
-                            className="relative p-2 text-gray-700 hover:text-brand-600 transition"
-                        >
-                            <ShoppingBag size={22} />
-                            {itemCount > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-brand-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
-                                    {itemCount}
+                        {/* ── Desktop Nav ── */}
+                        <div className="hidden md:flex items-center gap-7">
+                            {user?.role === 'vendor' && navLink('/vendor', 'Dashboard', <Store size={15} />)}
+                            {user?.role === 'admin' && navLink('/admin', 'Dashboard', null)}
+                            {navLink('/products', 'Shop', null)}
+
+                            {/* Mix & Match — special styling */}
+                            <Link
+                                to="/mix-and-match"
+                                className="flex items-center gap-1.5 text-sm font-bold transition-all hover:scale-105"
+                            >
+                                <Sparkles size={14} className="text-brand-500" />
+                                <span className="text-gray-700">Mix & Match</span>
+                                <span className="bg-gradient-to-r from-brand-600 to-purple-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full leading-tight shadow-sm">
+                                    AI
                                 </span>
-                            )}
-                        </button>
+                            </Link>
 
-                        {user ? (
-                            <div className="hidden md:flex items-center gap-3">
-                                <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-lg">
-                                    <User size={16} className="text-gray-600" />
-                                    <span className="text-sm font-medium">{user.name}</span>
+                            {user && navLink('/orders', 'Orders', null)}
+                            {user && navLink('/wishlist', 'Wishlist', <Heart size={14} />)}
+                            {user && navLink('/returns', 'Returns', null)}
+                        </div>
+
+                        {/* ── Right Actions ── */}
+                        <div className="flex items-center gap-2">
+                            {/* Cart button */}
+                            <button
+                                id="navbar-cart-btn"
+                                onClick={() => (user ? setDrawerOpen(true) : navigate('/login'))}
+                                className="relative p-2.5 text-gray-600 hover:text-brand-600 hover:bg-brand-50 rounded-xl transition-all"
+                            >
+                                <ShoppingBag size={21} />
+                                {itemCount > 0 && (
+                                    <span className="absolute -top-0.5 -right-0.5 bg-gradient-to-br from-brand-500 to-brand-700 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md shadow-brand-300/50 animate-bounce-once">
+                                        {itemCount > 99 ? '99+' : itemCount}
+                                    </span>
+                                )}
+                            </button>
+
+                            {/* User area (desktop) */}
+                            {user ? (
+                                <div className="hidden md:flex items-center gap-2">
+                                    <div className="flex items-center gap-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 px-3 py-2 rounded-xl transition-all cursor-default">
+                                        <div className="w-6 h-6 bg-gradient-to-br from-brand-500 to-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                                            <User size={13} className="text-white" />
+                                        </div>
+                                        <span className="text-sm font-semibold text-gray-800 max-w-[100px] truncate">{user.name}</span>
+                                    </div>
+                                    <button
+                                        onClick={logout}
+                                        className="p-2.5 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                                        title="Sign out"
+                                    >
+                                        <LogOut size={18} />
+                                    </button>
                                 </div>
-                                <button
-                                    onClick={logout}
-                                    className="p-2 text-gray-600 hover:text-red-500 transition"
-                                >
-                                    <LogOut size={18} />
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="hidden md:flex items-center gap-2">
-                                <Link to="/login" className="btn-secondary text-sm">
-                                    Login
-                                </Link>
-                                <Link to="/register" className="btn-primary text-sm">
-                                    Sign Up
-                                </Link>
-                            </div>
-                        )}
+                            ) : (
+                                <div className="hidden md:flex items-center gap-2">
+                                    <Link to="/login" className="text-sm font-semibold text-gray-700 hover:text-gray-900 px-3 py-2 rounded-xl hover:bg-gray-100 transition-all">
+                                        Log in
+                                    </Link>
+                                    <Link to="/register" className="text-sm font-bold text-white bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-purple-700 px-4 py-2.5 rounded-xl transition-all hover:scale-105 shadow-md shadow-brand-200">
+                                        Sign up
+                                    </Link>
+                                </div>
+                            )}
 
-                        <button
-                            className="md:hidden p-2"
-                            onClick={() => setMenuOpen(!menuOpen)}
-                        >
-                            <Menu size={22} />
-                        </button>
+                            {/* Mobile hamburger */}
+                            <button
+                                id="navbar-menu-btn"
+                                className="md:hidden p-2.5 text-gray-600 hover:bg-gray-100 rounded-xl transition-all"
+                                onClick={() => setMenuOpen(!menuOpen)}
+                            >
+                                {menuOpen ? <X size={20} /> : <Menu size={20} />}
+                            </button>
+                        </div>
                     </div>
                 </div>
+            </nav>
 
-                {menuOpen && (
-                    <div className="md:hidden py-4 border-t border-gray-200 flex flex-col gap-3">
-                        <Link
-                            to="/products"
-                            className="text-gray-700 font-medium"
-                            onClick={() => setMenuOpen(false)}
-                        >
-                            Shop
-                        </Link>
-                        <Link
-                            to="/about"
-                            className="text-gray-700 font-medium"
-                            onClick={() => setMenuOpen(false)}
-                        >
-                            About
-                        </Link>
-                        <Link
-                            to="/mix-and-match"
-                            className="text-brand-600 font-semibold flex items-center gap-1.5"
-                            onClick={() => setMenuOpen(false)}
-                        >
-                            <Sparkles size={16} /> Mix &amp; Match Studio
-                        </Link>
-                        {user?.role === 'vendor' && (
-                            <Link
-                                to="/vendor"
-                                className="text-gray-700 font-medium"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Vendor Dashboard
-                            </Link>
-                        )}
-                        {user?.role === 'admin' && (
-                            <Link
-                                to="/admin"
-                                className="text-gray-700 font-medium"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Admin
-                            </Link>
-                        )}
-                        {user && (
-                            <Link
-                                to="/orders"
-                                className="text-gray-700 font-medium"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Orders
-                            </Link>
-                        )}
-                        {user && (
-                            <Link
-                                to="/wishlist"
-                                className="text-gray-700 font-medium flex items-center gap-1.5"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                <Heart size={16} /> Wishlists
-                            </Link>
-                        )}
-                        {user && (
-                            <Link
-                                to="/returns"
-                                className="text-gray-700 font-medium"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Returns
-                            </Link>
-                        )}
-                        {user && (
-                            <Link
-                                to="/cart"
-                                className="text-gray-700 font-medium"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Cart
-                            </Link>
-                        )}
-                        {user ? (
-                            <button
-                                onClick={() => {
-                                    setMenuOpen(false);
-                                    logout();
-                                }}
-                                className="text-left text-red-500 font-medium"
-                            >
-                                Logout
+            {/* ── Mobile Menu ── */}
+            {menuOpen && (
+                <div className="fixed inset-0 z-50 md:hidden">
+                    {/* Backdrop */}
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
+
+                    {/* Slide-in panel */}
+                    <div className="absolute top-0 right-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl flex flex-col">
+                        {/* Panel header */}
+                        <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 bg-gradient-to-br from-brand-500 to-brand-700 rounded-xl flex items-center justify-center">
+                                    <span className="text-white font-black text-lg">F</span>
+                                </div>
+                                <span className="font-black text-gray-900 text-lg">FlexFit</span>
+                            </div>
+                            <button onClick={() => setMenuOpen(false)} className="p-2 text-gray-500 hover:bg-gray-100 rounded-xl transition-all">
+                                <X size={20} />
                             </button>
-                        ) : (
-                            <>
-                                <Link
-                                    to="/login"
-                                    className="text-gray-700 font-medium"
-                                    onClick={() => setMenuOpen(false)}
-                                >
-                                    Login
-                                </Link>
-                                <Link
-                                    to="/register"
-                                    className="text-gray-700 font-medium"
-                                    onClick={() => setMenuOpen(false)}
-                                >
-                                    Sign Up
-                                </Link>
-                            </>
+                        </div>
+
+                        {/* User info strip */}
+                        {user && (
+                            <div className="px-5 py-4 bg-gradient-to-r from-brand-50 to-purple-50 border-b border-gray-100">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-gradient-to-br from-brand-500 to-purple-600 rounded-2xl flex items-center justify-center">
+                                        <User size={18} className="text-white" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-gray-900 text-sm">{user.name}</p>
+                                        <p className="text-xs text-gray-500 capitalize">{user.role}</p>
+                                    </div>
+                                </div>
+                            </div>
                         )}
+
+                        {/* Nav links */}
+                        <div className="flex-1 overflow-y-auto p-5 space-y-1">
+                            {[
+                                ...(user?.role === 'vendor' ? [{ to: '/vendor', label: 'Vendor Dashboard', icon: <Store size={18} /> }] : []),
+                                ...(user?.role === 'admin' ? [{ to: '/admin', label: 'Admin Dashboard', icon: <Store size={18} /> }] : []),
+                                { to: '/products', label: 'Shop Collection', icon: <ShoppingBag size={18} /> },
+                                { to: '/mix-and-match', label: 'Mix & Match Studio', icon: <Sparkles size={18} />, highlight: true },
+                                ...(user ? [
+                                    { to: '/orders', label: 'My Orders', icon: <ChevronRight size={18} /> },
+                                    { to: '/wishlist', label: 'Wishlists', icon: <Heart size={18} /> },
+                                    { to: '/returns', label: 'Returns', icon: <ChevronRight size={18} /> },
+                                    { to: '/cart', label: 'Cart', icon: <ShoppingBag size={18} />, badge: itemCount },
+                                ] : []),
+                            ].map(({ to, label, icon, highlight, badge }) => (
+                                <Link
+                                    key={to}
+                                    to={to}
+                                    className={`flex items-center justify-between px-4 py-3 rounded-2xl font-semibold text-sm transition-all ${
+                                        isActive(to)
+                                            ? 'bg-brand-50 text-brand-700'
+                                            : highlight
+                                                ? 'bg-gradient-to-r from-brand-600 to-purple-600 text-white hover:from-brand-500 hover:to-purple-500'
+                                                : 'text-gray-700 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-3">
+                                        <span className={highlight ? 'text-white' : isActive(to) ? 'text-brand-600' : 'text-gray-400'}>
+                                            {icon}
+                                        </span>
+                                        {label}
+                                    </span>
+                                    {badge > 0 && (
+                                        <span className="bg-brand-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+                                            {badge}
+                                        </span>
+                                    )}
+                                </Link>
+                            ))}
+                        </div>
+
+                        {/* Bottom actions */}
+                        <div className="p-5 border-t border-gray-100 space-y-3">
+                            {user ? (
+                                <button
+                                    onClick={() => { setMenuOpen(false); logout(); }}
+                                    className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-red-600 hover:bg-red-50 transition-all"
+                                >
+                                    <LogOut size={18} /> Sign out
+                                </button>
+                            ) : (
+                                <div className="space-y-2">
+                                    <Link to="/login" className="block w-full text-center px-4 py-3 rounded-2xl text-sm font-bold border-2 border-gray-200 hover:border-brand-400 transition-all">
+                                        Log in
+                                    </Link>
+                                    <Link to="/register" className="block w-full text-center px-4 py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-brand-600 to-brand-700 text-white hover:from-brand-700 hover:to-purple-700 transition-all shadow-md shadow-brand-200">
+                                        Create account
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
                     </div>
-                )}
-            </div>
-        </nav>
+                </div>
+            )}
+        </>
     );
 }

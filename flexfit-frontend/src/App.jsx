@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import ProtectedRoute from './components/ProtectedRoute';
 import Chatbot from './components/Chatbot';
@@ -33,9 +34,11 @@ export default function App() {
                 <WishlistProvider>
                     <CartProvider>
                         <Toaster position="top-right" />
+                        <div className="flex flex-col min-h-screen">
                         <Navbar />
                         <CartDrawer />
                         <Chatbot />
+                        <main className="flex-1">
                         <Routes>
                             <Route path="/" element={<Home />} />
                             <Route path="/login" element={<Login />} />
@@ -118,6 +121,9 @@ export default function App() {
                                 }
                             />
                         </Routes>
+                        </main>
+                        <Footer />
+                        </div>
                     </CartProvider>
                 </WishlistProvider>
             </AuthProvider>

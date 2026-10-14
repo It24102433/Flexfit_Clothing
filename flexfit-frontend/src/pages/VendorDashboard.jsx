@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
     Package, DollarSign, ShoppingCart, Plus, Loader2,
@@ -134,38 +134,91 @@ export default function VendorDashboard() {
     const lowStockVariantCount = lowStockAlerts.length;
 
     return (
-        <div className="max-w-7xl mx-auto px-4 py-8">
-            {/* ═══════════════════════════════════════════════
-                HEADER
-            ═══════════════════════════════════════════════ */}
-            <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
-                <div>
-                    <h1 className="text-3xl font-bold flex items-center gap-2">
-                        <Store className="text-brand-600" /> {vendor?.storeName}
-                    </h1>
-                    <p className="text-gray-600 mt-1">Vendor Dashboard</p>
-                </div>
-                <div className="flex gap-3 flex-wrap">
-                    <button
-                        onClick={sendReportEmail}
-                        disabled={sendingReport}
-                        className="btn-secondary flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition"
-                    >
-                        {sendingReport ? (
-                            <Loader2 size={18} className="animate-spin" />
-                        ) : (
-                            <Mail size={18} />
-                        )}
-                        Email Report
-                    </button>
-                    <button
-                        onClick={() => setShowAddProduct(true)}
-                        className="btn-primary flex items-center gap-2"
-                    >
-                        <Plus size={18} /> Add Product
-                    </button>
+        <div className="min-h-screen bg-gray-50">
+            {/* ── Premium Header ── */}
+            <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-purple-700 text-white">
+                <div className="max-w-7xl mx-auto px-4 py-8">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm text-xs font-semibold px-3 py-1.5 rounded-full mb-3 border border-white/25">
+                                <Store size={12} />
+                                Vendor Portal
+                            </div>
+                            <h1 className="text-3xl font-black tracking-tight">{vendor?.storeName}</h1>
+                            <p className="text-brand-200 mt-1 text-sm">Your store at a glance</p>
+                        </div>
+                        <div className="flex gap-3 flex-wrap">
+                            <button
+                                onClick={sendReportEmail}
+                                disabled={sendingReport}
+                                className="flex items-center gap-2 px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 rounded-xl text-sm font-semibold transition-all duration-200 backdrop-blur-sm"
+                            >
+                                {sendingReport ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
+                                Email Report
+                            </button>
+                            <button
+                                onClick={() => setShowAddProduct(true)}
+                                className="flex items-center gap-2 px-4 py-2.5 bg-white text-brand-700 hover:bg-brand-50 rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-black/20"
+                            >
+                                <Plus size={16} /> Add Product
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* ── KPI Strip ── */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+                        {[
+                            { label: 'Total Orders', value: stats?.totalOrders || 0, icon: ShoppingCart, sub: 'all time' },
+                            { label: 'Revenue', value: `LKR ${(stats?.totalRevenue || 0).toLocaleString()}`, icon: DollarSign, sub: 'earned' },
+                            { label: 'Pending', value: stats?.pending || 0, icon: Package, sub: 'orders' },
+                            { label: 'Low Stock', value: lowStockVariantCount, icon: Package, sub: lowStockVariantCount > 0 ? 'need attention' : 'all good' },
+                        ].map(({ label, value, icon: Icon, sub }) => (
+                            <div key={label} className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-4">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <Icon size={14} className="text-brand-200" />
+                                    <p className="text-[11px] text-brand-200 uppercase tracking-wide font-semibold">{label}</p>
+                                </div>
+                                <p className="text-xl font-black text-white">{value}</p>
+                                <p className="text-xs text-white/50 mt-0.5">{sub}</p>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* ── Tab Navigation ── */}
+                    <div className="flex gap-1 mt-6 overflow-x-auto scrollbar-none pb-px">
+                        {TABS.map(({ id, label, icon: Icon }) => {
+                            const active = tab === id;
+                            return (
+                                <button
+                                    key={id}
+                                    onClick={() => setTab(id)}
+                                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap transition-all duration-200 ${
+                                        active
+                                            ? 'bg-white text-brand-700 shadow-lg shadow-black/20'
+                                            : 'text-brand-200 hover:text-white hover:bg-white/15'
+                                    }`}
+                                >
+                                    <Icon size={15} />
+                                    {label}
+                                    {id === 'products' && products.length > 0 && (
+                                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${active ? 'bg-brand-100 text-brand-700' : 'bg-white/20 text-white'}`}>
+                                            {products.length}
+                                        </span>
+                                    )}
+                                    {id === 'orders' && orders.length > 0 && (
+                                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${active ? 'bg-brand-100 text-brand-700' : 'bg-white/20 text-white'}`}>
+                                            {orders.length}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
             </div>
+
+            {/* ── Main Content ── */}
+            <div className="max-w-7xl mx-auto px-4 py-8">
 
             {/* ═══════════════════════════════════════════════
                 LOW-STOCK BANNER (always visible)
@@ -177,96 +230,11 @@ export default function VendorDashboard() {
                 />
             )}
 
-            {/* ═══════════════════════════════════════════════
-                KPI STRIP (always visible)
-            ═══════════════════════════════════════════════ */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-                {[
-                    {
-                        label: 'Total Orders',
-                        value: stats?.totalOrders || 0,
-                        icon: ShoppingCart,
-                        accent: 'text-brand-600 bg-brand-50',
-                    },
-                    {
-                        label: 'Revenue (LKR)',
-                        value: (stats?.totalRevenue || 0).toLocaleString(),
-                        icon: DollarSign,
-                        accent: 'text-emerald-600 bg-emerald-50',
-                    },
-                    {
-                        label: 'Pending',
-                        value: stats?.pending || 0,
-                        icon: Package,
-                        accent: 'text-amber-600 bg-amber-50',
-                    },
-                    {
-                        label: 'Low Stock',
-                        value: lowStockVariantCount,
-                        icon: Package,
-                        accent: lowStockVariantCount > 0
-                            ? 'text-red-600 bg-red-50'
-                            : 'text-gray-500 bg-gray-50',
-                    },
-                ].map(({ label, value, icon: Icon, accent }) => (
-                    <div key={label} className="card p-4 flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${accent}`}>
-                            <Icon size={18} />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-[11px] text-gray-500 uppercase tracking-wide truncate">
-                                {label}
-                            </p>
-                            <p className="text-xl font-bold text-gray-900 truncate">{value}</p>
-                        </div>
-                    </div>
-                ))}
-            </div>
-
-            {/* ═══════════════════════════════════════════════
-                TABS
-            ═══════════════════════════════════════════════ */}
-            <div className="border-b border-gray-200 mb-6">
-                <nav className="flex gap-1 -mb-px overflow-x-auto scrollbar-none">
-                    {TABS.map(({ id, label, icon: Icon }) => {
-                        const active = tab === id;
-                        return (
-                            <button
-                                key={id}
-                                onClick={() => setTab(id)}
-                                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition ${
-                                    active
-                                        ? 'border-brand-600 text-brand-700'
-                                        : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'
-                                }`}
-                            >
-                                <Icon size={16} />
-                                {label}
-                                {id === 'returns' && (
-                                    <span className="hidden md:inline text-[10px] bg-gray-100 text-gray-500 font-bold px-1.5 py-0.5 rounded-full">
-                                        vendor
-                                    </span>
-                                )}
-                                {id === 'products' && products.length > 0 && (
-                                    <span className="hidden md:inline text-[10px] bg-gray-100 text-gray-600 font-bold px-1.5 py-0.5 rounded-full">
-                                        {products.length}
-                                    </span>
-                                )}
-                                {id === 'orders' && orders.length > 0 && (
-                                    <span className="hidden md:inline text-[10px] bg-gray-100 text-gray-600 font-bold px-1.5 py-0.5 rounded-full">
-                                        {orders.length}
-                                    </span>
-                                )}
-                                {id === 'returns' && lowStockVariantCount > 0 && null}
-                            </button>
-                        );
-                    })}
-                </nav>
-            </div>
 
             {/* ═══════════════════════════════════════════════
                 TAB CONTENT
             ═══════════════════════════════════════════════ */}
+
 
             {/* ── OVERVIEW ─────────────────────────────────── */}
             {tab === 'overview' && (
@@ -699,6 +667,7 @@ export default function VendorDashboard() {
                 />
             )}
         </div>
+        </div>
     );
 }
 
@@ -732,7 +701,6 @@ function EmptyCard({ icon: Icon, title, message, cta }) {
         </div>
     );
 }
-
 // ═══════════════════════════════════════════════════════════════
 // VendorSetup — one-time profile creation
 // ═══════════════════════════════════════════════════════════════
