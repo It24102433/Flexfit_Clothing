@@ -1,5 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ShoppingBag, User, LogOut, Menu, Store, Sparkles, Heart, X, ChevronRight } from 'lucide-react';
+import UserAvatar from './UserAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useState, useEffect } from 'react';
@@ -61,6 +62,7 @@ export default function Navbar() {
 
                         {/* ── Desktop Nav ── */}
                         <div className="hidden md:flex items-center gap-7">
+                            {user && <UserAvatar user={user} />}
                             {user?.role === 'vendor' && navLink('/vendor', 'Dashboard', <Store size={15} />)}
                             {user?.role === 'admin' && navLink('/admin', 'Dashboard', null)}
                             {navLink('/products', 'Shop', null)}
@@ -100,19 +102,14 @@ export default function Navbar() {
 
                             {/* User area (desktop) */}
                             {user ? (
-                                <div className="hidden md:flex items-center gap-2">
-                                    <div className="flex items-center gap-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 px-3 py-2 rounded-xl transition-all cursor-default">
-                                        <div className="w-6 h-6 bg-gradient-to-br from-brand-500 to-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                                            <User size={13} className="text-white" />
-                                        </div>
-                                        <span className="text-sm font-semibold text-gray-800 max-w-[100px] truncate">{user.name}</span>
-                                    </div>
+                                <div className="hidden md:flex items-center gap-3">
                                     <button
                                         onClick={logout}
-                                        className="p-2.5 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                                        className="flex items-center gap-1.5 p-2 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all text-xs font-semibold"
                                         title="Sign out"
                                     >
-                                        <LogOut size={18} />
+                                        <LogOut size={17} />
+                                        <span>Sign out</span>
                                     </button>
                                 </div>
                             ) : (
@@ -162,17 +159,22 @@ export default function Navbar() {
 
                         {/* User info strip */}
                         {user && (
-                            <div className="px-5 py-4 bg-gradient-to-r from-brand-50 to-purple-50 border-b border-gray-100">
+                            <Link
+                                to="/profile"
+                                onClick={() => setMenuOpen(false)}
+                                className="px-5 py-4 bg-gradient-to-r from-brand-50 to-purple-50 border-b border-gray-100 flex items-center justify-between group hover:from-brand-100 hover:to-purple-100 transition-all"
+                            >
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-gradient-to-br from-brand-500 to-purple-600 rounded-2xl flex items-center justify-center">
+                                    <div className="w-10 h-10 bg-gradient-to-br from-brand-500 to-purple-600 rounded-2xl flex items-center justify-center group-hover:scale-105 transition-transform">
                                         <User size={18} className="text-white" />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-gray-900 text-sm">{user.name}</p>
+                                        <p className="font-bold text-gray-900 text-sm group-hover:text-brand-700">{user.name}</p>
                                         <p className="text-xs text-gray-500 capitalize">{user.role}</p>
                                     </div>
                                 </div>
-                            </div>
+                                <ChevronRight size={18} className="text-gray-400 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all" />
+                            </Link>
                         )}
 
                         {/* Nav links */}
@@ -183,6 +185,7 @@ export default function Navbar() {
                                 { to: '/products', label: 'Shop Collection', icon: <ShoppingBag size={18} /> },
                                 { to: '/mix-and-match', label: 'Mix & Match Studio', icon: <Sparkles size={18} />, highlight: true },
                                 ...(user ? [
+                                    { to: '/profile', label: 'My Profile', icon: <User size={18} /> },
                                     { to: '/orders', label: 'My Orders', icon: <ChevronRight size={18} /> },
                                     { to: '/wishlist', label: 'Wishlists', icon: <Heart size={18} /> },
                                     { to: '/returns', label: 'Returns', icon: <ChevronRight size={18} /> },

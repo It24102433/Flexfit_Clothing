@@ -10,6 +10,7 @@ import OutfitIntelligence from '../components/mix-and-match/OutfitIntelligence';
 import OutfitSummary from '../components/mix-and-match/OutfitSummary';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function MixAndMatch() {
     const [searchParams] = useSearchParams();
@@ -248,6 +249,18 @@ export default function MixAndMatch() {
 
     return (
         <div className="min-h-screen bg-gray-50/60 pb-16">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
+                <Breadcrumbs
+                    items={[
+                        { label: 'Shop', to: '/products' },
+                        { label: 'Mix & Match Studio' },
+                    ]}
+                    fallbackTo="/products"
+                    backLabel="Back to Shop"
+                    className="mb-2 py-1.5"
+                />
+            </div>
+
             {/* ── Top studio header ────────────────────────── */}
             <div className="bg-white border-b border-gray-200 sticky top-16 z-30 shadow-sm backdrop-blur-md bg-white/90">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">

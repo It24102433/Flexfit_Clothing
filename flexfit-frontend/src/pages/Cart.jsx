@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function Cart() {
     const { cart, updateItem, removeItem, subtotal, itemCount, clearCart } = useCart();
@@ -32,7 +33,15 @@ export default function Cart() {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <Breadcrumbs
+                    items={[
+                        { label: 'Shop', to: '/products' },
+                        { label: 'Shopping Cart' },
+                    ]}
+                    fallbackTo="/products"
+                    backLabel="Continue Shopping"
+                />
 
                 {/* Header */}
                 <div className="flex items-center justify-between mb-8">

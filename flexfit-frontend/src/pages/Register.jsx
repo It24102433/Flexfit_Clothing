@@ -83,6 +83,14 @@ export default function Register() {
             {/* ── Right form panel ── */}
             <div className="w-full lg:w-1/2 flex items-center justify-center px-6 py-12 bg-gray-50 overflow-y-auto">
                 <div className="w-full max-w-md">
+                    {/* Back to store navigation */}
+                    <div className="mb-6">
+                        <Link to="/" className="inline-flex items-center gap-2 text-xs font-semibold text-gray-500 hover:text-brand-600 transition-colors group">
+                            <span className="group-hover:-translate-x-1 transition-transform inline-block">←</span>
+                            Back to Store
+                        </Link>
+                    </div>
+
                     {/* Mobile logo */}
                     <div className="lg:hidden flex items-center gap-3 mb-8">
                         <div className="w-10 h-10 bg-gradient-to-br from-brand-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">

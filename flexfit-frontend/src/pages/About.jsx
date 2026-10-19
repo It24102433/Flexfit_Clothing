@@ -8,6 +8,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 // ═══════════════════════════════════════════════════════════════
 // Inline brand icons — lucide-react removed these due to
@@ -65,7 +66,15 @@ export default function About() {
     if (!about) return <div className="p-12 text-center">About page unavailable.</div>;
 
     return (
-        <div className="max-w-5xl mx-auto px-4 py-12">
+        <div className="max-w-5xl mx-auto px-4 py-8">
+            <Breadcrumbs
+                items={[
+                    { label: 'About FlexFit' },
+                ]}
+                fallbackTo="/"
+                backLabel="Back to Home"
+            />
+
             {/* Admin edit button */}
             {isAdmin && (
                 <div className="flex justify-end mb-4">
@@ -159,41 +168,68 @@ export default function About() {
             )}
 
             {/* ── TEAM ─────────────────────────────────── */}
-            {about.teamMembers?.length > 0 && (
-                <section className="mb-14">
-                    <div className="text-center mb-8">
-                        <h2 className="text-3xl font-bold flex items-center justify-center gap-2">
-                            <Users className="text-brand-600" /> Meet the Team
-                        </h2>
-                    </div>
-                    <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
-                        {about.teamMembers.map((m, i) => (
-                            <div key={m._id || i} className="card p-6 text-center">
-                                {m.image ? (
-                                    <img
-                                        src={m.image}
-                                        alt={m.name}
-                                        className="w-20 h-20 rounded-full object-cover mx-auto border-2 border-brand-100"
-                                    />
-                                ) : (
-                                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 text-white flex items-center justify-center mx-auto text-2xl font-bold">
-                                        {m.name.charAt(0).toUpperCase()}
-                                    </div>
-                                )}
-                                <h3 className="font-bold text-gray-900 mt-4">{m.name}</h3>
-                                <p className="text-xs font-semibold text-brand-600 uppercase tracking-wide mt-1">
-                                    {m.role}
-                                </p>
-                                {m.bio && (
-                                    <p className="text-xs text-gray-600 mt-3 leading-relaxed">
-                                        {m.bio}
-                                    </p>
-                                )}
+            {(() => {
+                const members = (about.teamMembers && about.teamMembers.length > 0)
+                    ? about.teamMembers
+                    : [
+                        {
+                            name: 'Hansaja',
+                            role: 'Lead Developer',
+                            bio: 'Leading the full-stack architecture, payment gateway engineering, and AI fashion intelligence at FlexFit.',
+                        }
+                    ];
+
+                return (
+                    <section className="mb-14">
+                        <div className="text-center mb-8">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 border border-brand-100 text-brand-700 text-xs font-bold uppercase tracking-wider mb-2">
+                                <Users size={13} className="text-brand-600" /> The Minds Behind FlexFit
                             </div>
-                        ))}
-                    </div>
-                </section>
-            )}
+                            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">
+                                Meet the Team
+                            </h2>
+                            <p className="text-sm text-gray-500 mt-1 max-w-md mx-auto">
+                                Innovators dedicated to crafting seamless, intelligent fashion shopping.
+                            </p>
+                        </div>
+                        <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                            {members.map((m, i) => (
+                                <div key={m._id || i} className="card p-6 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border border-gray-100 group">
+                                    <div className="relative inline-block mx-auto mb-3">
+                                        {m.image ? (
+                                            <img
+                                                src={m.image}
+                                                alt={m.name}
+                                                className="w-24 h-24 rounded-2xl object-cover mx-auto border-2 border-brand-200 shadow-md group-hover:scale-105 transition-transform"
+                                            />
+                                        ) : (
+                                            <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand-600 via-purple-600 to-indigo-600 text-white flex items-center justify-center mx-auto text-3xl font-black shadow-lg shadow-brand-200 group-hover:scale-105 transition-transform">
+                                                {m.name.charAt(0).toUpperCase()}
+                                            </div>
+                                        )}
+                                        <div className="absolute -bottom-2 inset-x-0 flex justify-center">
+                                            <span className="bg-brand-600 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm whitespace-nowrap">
+                                                {m.role}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <h3 className="font-extrabold text-lg text-gray-900 mt-3 group-hover:text-brand-600 transition-colors">
+                                        {m.name}
+                                    </h3>
+                                    <p className="text-xs font-bold text-brand-600 mt-0.5">
+                                        {m.role}
+                                    </p>
+                                    {m.bio && (
+                                        <p className="text-xs text-gray-600 mt-3 leading-relaxed">
+                                            {m.bio}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                );
+            })()}
 
             {/* ── CONTACT ──────────────────────────────── */}
             <section className="card p-8 bg-gradient-to-br from-brand-50/60 via-white to-purple-50/60">

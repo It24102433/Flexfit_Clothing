@@ -83,15 +83,37 @@ exports.getProfile = async (req, res, next) => {
 // @access  Private
 exports.updateProfile = async (req, res, next) => {
     try {
-        const user = await User.findById(req.user._id);
+        const user = await User.findById(req.user._id).select('+password');
         if (!user) return res.status(404).json({ message: 'User not found' });
 
-        user.name = req.body.name || user.name;
-        user.phone = req.body.phone || user.phone;
-        user.address = req.body.address || user.address;
-        user.preferredSize = req.body.preferredSize || user.preferredSize;
+        if (req.body.name !== undefined) user.name = req.body.name;
+        if (req.body.phone !== undefined) user.phone = req.body.phone;
+        if (req.body.address !== undefined) {
+            user.address = {
+                street: req.body.address.street || '',
+                street2: req.body.address.street2 || '',
+                city: req.body.address.city || '',
+                district: req.body.address.district || '',
+                postalCode: req.body.address.postalCode || '',
+                country: req.body.address.country || 'Sri Lanka',
+            };
+        }
+        if (req.body.preferredSize !== undefined) user.preferredSize = req.body.preferredSize;
 
-        if (req.body.password) user.password = req.body.password;
+        // If user wants to update password
+        if (req.body.newPassword) {
+            if (!req.body.currentPassword) {
+                return res.status(400).json({ message: 'Current password is required to set a new password' });
+            }
+            const isMatch = await user.matchPassword(req.body.currentPassword);
+            if (!isMatch) {
+                return res.status(400).json({ message: 'Current password is incorrect' });
+            }
+            if (req.body.newPassword.length < 6) {
+                return res.status(400).json({ message: 'New password must be at least 6 characters' });
+            }
+            user.password = req.body.newPassword;
+        }
 
         const updated = await user.save();
         res.json({
@@ -99,6 +121,9 @@ exports.updateProfile = async (req, res, next) => {
             name: updated.name,
             email: updated.email,
             role: updated.role,
+            phone: updated.phone || '',
+            address: updated.address || {},
+            preferredSize: updated.preferredSize || '',
             token: generateToken(updated._id),
         });
     } catch (err) {

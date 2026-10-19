@@ -60,7 +60,8 @@ exports.createOrder = async (req, res, next) => {
             }
         }
 
-        const shippingPrice = itemsPrice > 5000 ? 0 : 350;
+        const isInternational = req.body.shippingAddress?.shippingType === 'international';
+        const shippingPrice = isInternational ? 2500 : (itemsPrice > 5000 ? 0 : 350);
         const subtotalAfterDiscount = Math.max(0, itemsPrice - discount);
         const taxPrice = Number((subtotalAfterDiscount * 0.08).toFixed(2));
         const totalPrice = subtotalAfterDiscount + shippingPrice + taxPrice;

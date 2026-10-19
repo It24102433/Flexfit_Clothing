@@ -30,9 +30,11 @@ const userSchema = new mongoose.Schema(
         phone: { type: String, trim: true },
         address: {
             street: String,
+            street2: String,
             city: String,
             district: String,
             postalCode: String,
+            country: String,
         },
         preferredSize: {
             type: String,

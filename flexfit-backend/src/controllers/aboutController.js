@@ -45,7 +45,13 @@ const DEFAULT_ABOUT = {
             icon: '💗',
         },
     ],
-    teamMembers: [],
+    teamMembers: [
+        {
+            name: 'Hansaja',
+            role: 'Lead Developer',
+            bio: 'Leading the full-stack architecture, payment gateway engineering, and AI fashion intelligence at FlexFit.',
+        },
+    ],
     contact: {
         email: 'support@flexfit.lk',
         phone: '+94 11 234 5678',
@@ -64,6 +70,21 @@ const getOrCreate = async () => {
     let about = await About.findOne({ key: 'main' });
     if (!about) {
         about = await About.create(DEFAULT_ABOUT);
+    } else {
+        const hasHansaja = about.teamMembers?.some(
+            (m) => m.name && m.name.toLowerCase().includes('hansaja')
+        );
+        if (!hasHansaja) {
+            about.teamMembers = [
+                {
+                    name: 'Hansaja',
+                    role: 'Lead Developer',
+                    bio: 'Leading the full-stack architecture, payment gateway engineering, and AI fashion intelligence at FlexFit.',
+                },
+                ...(about.teamMembers || []),
+            ];
+            await about.save();
+        }
     }
     return about;
 };

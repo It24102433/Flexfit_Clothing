@@ -17,6 +17,7 @@ const TABS = [
 ];
 
 import PromotionsTab from '../components/PromotionsTab';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function AdminDashboard() {
     const [tab, setTab] = useState('users');
@@ -24,7 +25,15 @@ export default function AdminDashboard() {
         <div className="min-h-screen bg-gray-50">
             {/* ── Premium Header ── */}
             <div className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 text-white">
-                <div className="max-w-7xl mx-auto px-4 py-8">
+                <div className="max-w-7xl mx-auto px-4 pt-4 pb-8">
+                    <Breadcrumbs
+                        items={[
+                            { label: 'Admin Dashboard' },
+                        ]}
+                        fallbackTo="/"
+                        backLabel="Exit to Store"
+                        className="border-b border-gray-700/80 mb-5 py-2 text-gray-300 [&_a]:text-gray-300 [&_span]:text-white [&_button]:bg-gray-800 [&_button]:text-gray-200 [&_button]:border-gray-700 [&_button:hover]:bg-gray-700"
+                    />
                     <div className="flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-xs font-semibold px-3 py-1.5 rounded-full mb-3 border border-white/20">

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
     Package, DollarSign, ShoppingCart, Plus, Loader2,
@@ -14,6 +14,7 @@ import LowStockBanner from '../components/LowStockBanner';
 import VendorReturns from '../components/VendorReturns';
 import ColorPicker from '../components/ColorPicker';
 import PromotionsTab from '../components/PromotionsTab';
+import Breadcrumbs from '../components/Breadcrumbs';
 import toast from 'react-hot-toast';
 
 const CATEGORIES = ['Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Footwear', 'Accessories'];
@@ -137,7 +138,15 @@ export default function VendorDashboard() {
         <div className="min-h-screen bg-gray-50">
             {/* ── Premium Header ── */}
             <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-purple-700 text-white">
-                <div className="max-w-7xl mx-auto px-4 py-8">
+                <div className="max-w-7xl mx-auto px-4 pt-4 pb-8">
+                    <Breadcrumbs
+                        items={[
+                            { label: 'Vendor Portal' },
+                        ]}
+                        fallbackTo="/"
+                        backLabel="Exit to Store"
+                        className="border-b border-white/20 mb-5 py-2 text-brand-100 [&_a]:text-brand-100 [&_span]:text-white [&_button]:bg-white/10 [&_button]:text-white [&_button]:border-white/20 [&_button:hover]:bg-white/20"
+                    />
                     <div className="flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm text-xs font-semibold px-3 py-1.5 rounded-full mb-3 border border-white/25">

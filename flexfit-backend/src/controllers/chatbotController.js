@@ -79,17 +79,40 @@ Keep your responses concise and readable.
             parts: [{ text: msg.text }]
         }));
 
-        // Create the chat session using the new client and fixed model version
-        const chat = ai.chats.create({
-            model: 'gemini-3.8-flash',
-            config: {
-                systemInstruction: systemPrompt
-            },
-            history: formattedHistory
-        });
+        // Model fallback pool ordered by current availability & performance
+        const candidateModels = [
+            'gemini-3.6-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-flash-latest',
+            'gemini-3.7-flash',
+            'gemini-3.8-flash'
+        ];
 
-        // Send the message and get the response
-        const result = await chat.sendMessage({ message });
+        let result = null;
+        let lastErr = null;
+
+        for (const modelName of candidateModels) {
+            try {
+                const chat = ai.chats.create({
+                    model: modelName,
+                    config: {
+                        systemInstruction: systemPrompt
+                    },
+                    history: formattedHistory
+                });
+
+                result = await chat.sendMessage({ message });
+                if (result && result.text) break;
+            } catch (err) {
+                lastErr = err;
+                console.warn(`Model ${modelName} encountered error (${err.status || err.message}), attempting fallback...`);
+            }
+        }
+
+        if (!result || !result.text) {
+            throw lastErr || new Error('No AI models available');
+        }
+
         const textResponse = result.text;
 
         // Extract product IDs from the response

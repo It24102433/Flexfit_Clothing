@@ -36,8 +36,14 @@ export const AuthProvider = ({ children }) => {
         toast.success('Logged out');
     };
 
+    const updateUser = (updatedData) => {
+        const merged = { ...user, ...updatedData };
+        localStorage.setItem('userInfo', JSON.stringify(merged));
+        setUser(merged);
+    };
+
     return (
-        <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+        <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

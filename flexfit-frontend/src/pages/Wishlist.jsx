@@ -6,6 +6,7 @@ import {
 import { useWishlist } from '../context/WishlistContext';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function Wishlist() {
     const {
@@ -67,6 +68,15 @@ export default function Wishlist() {
 
     return (
         <div className="max-w-6xl mx-auto px-4 py-8">
+            <Breadcrumbs
+                items={[
+                    { label: 'Shop', to: '/products' },
+                    { label: 'My Wishlists' },
+                ]}
+                fallbackTo="/products"
+                backLabel="Back to Shop"
+            />
+
             <div className="flex justify-between items-center mb-8">
                 <div>
                     <h1 className="text-3xl font-bold flex items-center gap-2">

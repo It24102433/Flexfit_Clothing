@@ -6,6 +6,7 @@ import Loader from '../components/Loader';
 import CancelOrderModal from '../components/CancelOrderModal';
 import { useCart } from '../context/CartContext';
 import toast from 'react-hot-toast';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const STATUS_CONFIG = {
     Pending:    { color: 'bg-gray-100 text-gray-700 border-gray-200',         icon: Clock,         dot: 'bg-gray-400' },
@@ -64,7 +65,15 @@ export default function MyOrders() {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <Breadcrumbs
+                    items={[
+                        { label: 'Shop', to: '/products' },
+                        { label: 'My Orders' },
+                    ]}
+                    fallbackTo="/products"
+                    backLabel="Back to Shop"
+                />
 
                 {/* Header */}
                 <div className="flex items-center justify-between mb-8">

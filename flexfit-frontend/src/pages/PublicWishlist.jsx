@@ -4,6 +4,7 @@ import { Heart, Globe, Eye, Sparkles, ShoppingBag } from 'lucide-react';
 import api from '../services/api';
 import Loader from '../components/Loader';
 import QuickViewModal from '../components/QuickViewModal';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function PublicWishlist() {
     const { token } = useParams();
@@ -45,7 +46,16 @@ export default function PublicWishlist() {
     const itemCount = wishlist.items?.length || 0;
 
     return (
-        <div className="max-w-6xl mx-auto px-4 py-10">
+        <div className="max-w-6xl mx-auto px-4 py-8">
+            <Breadcrumbs
+                items={[
+                    { label: 'Shop', to: '/products' },
+                    { label: `${wishlist.name} (Shared)` },
+                ]}
+                fallbackTo="/products"
+                backLabel="Explore FlexFit"
+            />
+
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-brand-100 to-purple-100 text-brand-700 text-xs font-semibold uppercase tracking-wide mb-4">
                 <Sparkles size={13} /> Shared Wishlist
             </div>

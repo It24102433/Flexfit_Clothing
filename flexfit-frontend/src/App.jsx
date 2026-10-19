@@ -26,6 +26,7 @@ import PublicWishlist from './pages/PublicWishlist';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import About from './pages/About';
+import Profile from './pages/Profile';
 
 export default function App() {
     return (
@@ -54,6 +55,14 @@ export default function App() {
                             <Route path="/wishlist/shared/:token" element={<PublicWishlist />} />
 
                             {/* Protected — shopper only */}
+                            <Route
+                                path="/profile"
+                                element={
+                                    <ProtectedRoute>
+                                        <Profile />
+                                    </ProtectedRoute>
+                                }
+                            />
                             <Route
                                 path="/wishlist"
                                 element={

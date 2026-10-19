@@ -17,10 +17,15 @@ const orderSchema = new mongoose.Schema(
         user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
         items: [orderItemSchema],
         shippingAddress: {
+            shippingType: { type: String, enum: ['domestic', 'international'], default: 'domestic' },
             street: { type: String, required: true },
+            street2: { type: String },
             city: { type: String, required: true },
-            district: { type: String, required: true },
-            postalCode: String,
+            district: { type: String },
+            state: { type: String },
+            country: { type: String, default: 'Sri Lanka' },
+            postalCode: { type: String },
+            phone: { type: String },
         },
         paymentMethod: { type: String, default: 'card' },
         paymentResult: {

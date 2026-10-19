@@ -2,6 +2,9 @@
 const dns = require('dns');
 dns.setServers(['1.1.1.1', '8.8.8.8']);
 
+process.on('uncaughtException', (err) => console.error('Uncaught Exception:', err));
+process.on('unhandledRejection', (reason, promise) => console.error('Unhandled Rejection at:', promise, 'reason:', reason));
+
 const dotenv = require('dotenv');
 dotenv.config();
 
@@ -10,8 +13,6 @@ const cors = require('cors');
 const path = require('path');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middlewares/errorMiddleware');
-
-connectDB();
 
 const app = express();
 
@@ -46,3 +47,5 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Server on port ${PORT}`));
+
+connectDB().catch(err => console.error('MongoDB initial connection error:', err.message));

@@ -49,9 +49,9 @@ const generateInvoice = (order, res) => {
         .text(order.user?.name || 'Customer', 50, 195)
         .font('Helvetica')
         .text(order.user?.email || '', 50, 210)
-        .text(order.shippingAddress.street, 50, 225)
-        .text(`${order.shippingAddress.city}, ${order.shippingAddress.district}`, 50, 240)
-        .text(order.shippingAddress.postalCode || '', 50, 255);
+        .text([order.shippingAddress.street, order.shippingAddress.street2].filter(Boolean).join(', '), 50, 225)
+        .text([order.shippingAddress.city, order.shippingAddress.district || order.shippingAddress.state, order.shippingAddress.country].filter(Boolean).join(', '), 50, 240)
+        .text([order.shippingAddress.postalCode, order.shippingAddress.phone ? `Tel: ${order.shippingAddress.phone}` : ''].filter(Boolean).join(' | '), 50, 255);
 
     // Table header
     const tableTop = 300;

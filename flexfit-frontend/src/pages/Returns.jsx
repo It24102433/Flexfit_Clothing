@@ -3,6 +3,7 @@ import { PackageX, Plus, Loader2, X, Trash2, Edit2, Save } from 'lucide-react';
 import api from '../services/api';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const REASONS = ['Sizing', 'Defect', 'Changed Mind', 'Wrong Item', 'Other'];
 const STATUS_COLORS = {
@@ -51,6 +52,15 @@ export default function Returns() {
 
     return (
         <div className="max-w-5xl mx-auto px-4 py-8">
+            <Breadcrumbs
+                items={[
+                    { label: 'Shop', to: '/products' },
+                    { label: 'Returns & Exchanges' },
+                ]}
+                fallbackTo="/orders"
+                backLabel="Back to Orders"
+            />
+
             <div className="flex justify-between items-center mb-8">
                 <div>
                     <h1 className="text-3xl font-bold flex items-center gap-2">
