@@ -1,10 +1,12 @@
 import { X, Trash2, Plus, Minus, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useNavigate } from 'react-router-dom';
+import { useConfirm } from '../context/ConfirmContext';
 
 export default function CartDrawer() {
     const { cart, isDrawerOpen, setDrawerOpen, updateItem, removeItem, subtotal } = useCart();
     const navigate = useNavigate();
+    const confirm = useConfirm();
 
     if (!isDrawerOpen) return null;
 
@@ -50,7 +52,19 @@ export default function CartDrawer() {
                                                     <Plus size={14} />
                                                 </button>
                                             </div>
-                                            <button onClick={() => removeItem(item._id)} className="text-red-500 hover:text-red-700 p-1.5">
+                                            <button
+                                                onClick={async () => {
+                                                    const ok = await confirm({
+                                                        title: 'Remove Item?',
+                                                        message: `"${item.name}" will be removed from your cart.`,
+                                                        confirmLabel: 'Remove',
+                                                        cancelLabel: 'Keep',
+                                                        variant: 'warning',
+                                                    });
+                                                    if (ok) removeItem(item._id);
+                                                }}
+                                                className="text-red-500 hover:text-red-700 p-1.5"
+                                            >
                                                 <Trash2 size={16} />
                                             </button>
                                         </div>

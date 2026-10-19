@@ -36,10 +36,10 @@ export default function Breadcrumbs({
                 <li className="flex items-center">
                     <Link
                         to="/"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 hover:bg-brand-50 text-gray-700 hover:text-brand-700 font-semibold transition-all border border-gray-200/80 shadow-2xs"
+                        className="inline-flex items-center gap-1.5 font-semibold transition-all hover:opacity-80"
                         title="Home"
                     >
-                        <Home size={15} className="text-brand-600" />
+                        <Home size={15} />
                         <span>Home</span>
                     </Link>
                 </li>
@@ -52,7 +52,7 @@ export default function Breadcrumbs({
                             <ChevronRight size={14} className="text-gray-400 flex-shrink-0" />
                             {isLast || !item.to ? (
                                 <span
-                                    className="font-bold text-gray-900 bg-gray-50/80 px-2 py-0.5 rounded border border-gray-200/60 truncate max-w-[200px] sm:max-w-[320px]"
+                                    className="font-bold truncate max-w-[200px] sm:max-w-[320px]"
                                     aria-current="page"
                                 >
                                     {item.label}

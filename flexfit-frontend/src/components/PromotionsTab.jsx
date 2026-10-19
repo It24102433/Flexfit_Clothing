@@ -3,10 +3,12 @@ import { Plus, Trash2, Edit2, X, Loader2, Save } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import Loader from './Loader';
+import { useConfirm } from '../context/ConfirmContext';
 
 const CATEGORIES = ['All', 'Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Footwear', 'Accessories'];
 
 export default function PromotionsTab() {
+    const confirm = useConfirm();
     const [promotions, setPromotions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [editing, setEditing] = useState(null);
@@ -26,13 +28,19 @@ export default function PromotionsTab() {
     useEffect(() => { load(); }, []);
 
     const del = async (id, code) => {
-        if (!confirm(`Delete promotion code "${code}"?`)) return;
+        const ok = await confirm({
+            title: 'Delete Promotion?',
+            message: `Promotion code "${code}" will be permanently removed and can no longer be redeemed.`,
+            confirmLabel: 'Delete Promotion',
+            variant: 'danger',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/promotions/${id}`);
-            toast.success('Promotion deleted');
+            toast.success(`Promotion "${code}" deleted successfully`);
             load();
         } catch {
-            toast.error('Delete failed');
+            toast.error('Failed to delete promotion');
         }
     };
 

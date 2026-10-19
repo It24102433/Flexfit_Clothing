@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal, X, Sparkles, ChevronDown, LayoutGrid, LayoutList } from 'lucide-react';
+import {
+    Search, SlidersHorizontal, X, Sparkles, ChevronDown,
+    LayoutGrid, LayoutList, ChevronLeft, ChevronRight
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import ProductCard from '../components/ProductCard';
@@ -16,17 +19,27 @@ export default function ProductList() {
     const [showFilters, setShowFilters] = useState(false);
     const [gridCols, setGridCols] = useState(4);
 
+    // ── Pagination State ──
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalProducts, setTotalProducts] = useState(0);
+
     const [filters, setFilters] = useState({
         keyword: '', category: '', size: '', color: '',
         minPrice: '', maxPrice: '', sort: 'newest',
     });
 
+    // Fetch products from backend
     const fetchProducts = async () => {
         setLoading(true);
         try {
             const params = Object.fromEntries(Object.entries(filters).filter(([_, v]) => v));
+            params.page = page; // Inject the current page number
+
             const { data } = await api.get('/products', { params });
             setProducts(data.products);
+            setTotalPages(data.pages || 1);
+            setTotalProducts(data.count || 0);
         } catch {
             setProducts([]);
         } finally {
@@ -34,10 +47,21 @@ export default function ProductList() {
         }
     };
 
+    // Whenever filters change, reset back to page 1
+    useEffect(() => {
+        setPage(1);
+    }, [filters]);
+
+    // Fetch with a slight debounce to avoid spamming the API
     useEffect(() => {
         const t = setTimeout(fetchProducts, 400);
         return () => clearTimeout(t);
-    }, [filters]);
+    }, [filters, page]);
+
+    // Scroll to top smoothly when the page changes
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, [page]);
 
     const clearFilters = () =>
         setFilters({ keyword: '', category: '', size: '', color: '', minPrice: '', maxPrice: '', sort: 'newest' });
@@ -50,9 +74,7 @@ export default function ProductList() {
             <div className="bg-white border-b border-gray-100">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-7">
                     <Breadcrumbs
-                        items={[
-                            { label: 'Shop Collection' },
-                        ]}
+                        items={[{ label: 'Shop Collection' }]}
                         fallbackTo="/"
                         backLabel="Back to Home"
                         className="py-1 mb-4 border-b border-gray-100/70"
@@ -62,7 +84,7 @@ export default function ProductList() {
                             <p className="text-xs font-bold text-brand-600 uppercase tracking-widest mb-2">FlexFit Store</p>
                             <h1 className="text-4xl font-black text-gray-900">Shop Collection</h1>
                             <p className="text-gray-500 mt-2">
-                                {loading ? 'Loading...' : `${products.length} products available`}
+                                {loading ? 'Loading...' : `${totalProducts} products available`}
                             </p>
                         </div>
 
@@ -160,12 +182,12 @@ export default function ProductList() {
                             <div>
                                 <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block">Min Price</label>
                                 <input type="number" value={filters.minPrice} onChange={(e) => setFilters({ ...filters, minPrice: e.target.value })}
-                                    className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-gray-50 focus:border-brand-500 focus:outline-none text-sm font-medium transition-all" placeholder="0" />
+                                       className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-gray-50 focus:border-brand-500 focus:outline-none text-sm font-medium transition-all" placeholder="0" />
                             </div>
                             <div>
                                 <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block">Max Price</label>
                                 <input type="number" value={filters.maxPrice} onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
-                                    className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-gray-50 focus:border-brand-500 focus:outline-none text-sm font-medium transition-all" placeholder="50000" />
+                                       className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-gray-50 focus:border-brand-500 focus:outline-none text-sm font-medium transition-all" placeholder="50000" />
                             </div>
                         </div>
 
@@ -220,11 +242,51 @@ export default function ProductList() {
                         </button>
                     </div>
                 ) : (
-                    <div className={`grid grid-cols-2 gap-5 ${
-                        gridCols === 4 ? 'md:grid-cols-3 lg:grid-cols-4' : 'md:grid-cols-2 lg:grid-cols-3'
-                    }`}>
-                        {products.map((p) => <ProductCard key={p._id} product={p} />)}
-                    </div>
+                    <>
+                        {/* Grid */}
+                        <div className={`grid grid-cols-2 gap-5 ${
+                            gridCols === 4 ? 'md:grid-cols-3 lg:grid-cols-4' : 'md:grid-cols-2 lg:grid-cols-3'
+                        }`}>
+                            {products.map((p) => <ProductCard key={p._id} product={p} />)}
+                        </div>
+
+                        {/* ── Pagination Controls ── */}
+                        {totalPages > 1 && (
+                            <div className="flex justify-center items-center gap-3 mt-12 mb-8">
+                                <button
+                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                    disabled={page === 1}
+                                    className="flex items-center gap-1 px-4 py-2.5 border-2 border-gray-200 bg-white rounded-xl font-semibold text-sm hover:border-brand-500 hover:text-brand-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                >
+                                    <ChevronLeft size={16} /> Prev
+                                </button>
+
+                                <div className="flex gap-1.5">
+                                    {Array.from({ length: totalPages }).map((_, i) => (
+                                        <button
+                                            key={i + 1}
+                                            onClick={() => setPage(i + 1)}
+                                            className={`w-10 h-10 rounded-xl font-bold text-sm transition-all ${
+                                                page === i + 1
+                                                    ? 'bg-brand-600 text-white shadow-md shadow-brand-200 scale-110'
+                                                    : 'bg-white border-2 border-gray-200 text-gray-600 hover:border-brand-400 hover:text-brand-600'
+                                            }`}
+                                        >
+                                            {i + 1}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <button
+                                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={page === totalPages}
+                                    className="flex items-center gap-1 px-4 py-2.5 border-2 border-gray-200 bg-white rounded-xl font-semibold text-sm hover:border-brand-500 hover:text-brand-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                >
+                                    Next <ChevronRight size={16} />
+                                </button>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         </div>

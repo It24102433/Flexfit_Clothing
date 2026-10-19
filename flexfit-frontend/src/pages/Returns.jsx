@@ -4,6 +4,7 @@ import api from '../services/api';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
 import Breadcrumbs from '../components/Breadcrumbs';
+import { useConfirm } from '../context/ConfirmContext';
 
 const REASONS = ['Sizing', 'Defect', 'Changed Mind', 'Wrong Item', 'Other'];
 const STATUS_COLORS = {
@@ -16,6 +17,7 @@ const STATUS_COLORS = {
 };
 
 export default function Returns() {
+    const confirm = useConfirm();
     const [returns, setReturns] = useState([]);
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -38,13 +40,20 @@ export default function Returns() {
     useEffect(() => { load(); }, []);
 
     const del = async (id) => {
-        if (!confirm('Cancel this return request?')) return;
+        const ok = await confirm({
+            title: 'Cancel Return Request?',
+            message: 'This return request will be permanently cancelled. You will need to submit a new request if you change your mind.',
+            confirmLabel: 'Cancel Return',
+            cancelLabel: 'Keep',
+            variant: 'warning',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/returns/${id}`);
-            toast.success('Return cancelled');
+            toast.success('Return request cancelled successfully');
             load();
         } catch {
-            toast.error('Failed to cancel');
+            toast.error('Failed to cancel return');
         }
     };
 

@@ -11,8 +11,10 @@ import OutfitSummary from '../components/mix-and-match/OutfitSummary';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
 import Breadcrumbs from '../components/Breadcrumbs';
+import { useConfirm } from '../context/ConfirmContext';
 
 export default function MixAndMatch() {
+    const confirm = useConfirm();
     const [searchParams] = useSearchParams();
     const initialGarmentId = searchParams.get('item');
 
@@ -208,9 +210,16 @@ export default function MixAndMatch() {
         );
     };
 
-    const handleClearCanvas = () => {
+    const handleClearCanvas = async () => {
         if (!canvasGarments.length) return;
-        if (window.confirm('Clear all garments from your canvas?')) {
+        const ok = await confirm({
+            title: 'Clear Canvas?',
+            message: 'All garments will be removed from your canvas. Your saved looks will not be affected.',
+            confirmLabel: 'Clear Canvas',
+            cancelLabel: 'Keep',
+            variant: 'warning',
+        });
+        if (ok) {
             pushHistory([]);
             setSelectedItemId(null);
             toast('Canvas cleared');

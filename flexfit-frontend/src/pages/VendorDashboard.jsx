@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useConfirm } from '../context/ConfirmContext';
 import { useSearchParams } from 'react-router-dom';
 import {
     Package, DollarSign, ShoppingCart, Plus, Loader2,
     Store, X, Edit2, Trash2, Save, Upload, Mail,
-    LayoutDashboard, Boxes, ClipboardList, RotateCcw, Tag,
+    LayoutDashboard, Boxes, ClipboardList, RotateCcw, Tag, Megaphone,
 } from 'lucide-react';
 import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -14,6 +15,7 @@ import LowStockBanner from '../components/LowStockBanner';
 import VendorReturns from '../components/VendorReturns';
 import ColorPicker from '../components/ColorPicker';
 import PromotionsTab from '../components/PromotionsTab';
+import PromoBannersTab from '../components/PromoBannersTab';
 import Breadcrumbs from '../components/Breadcrumbs';
 import toast from 'react-hot-toast';
 
@@ -26,9 +28,11 @@ const TABS = [
     { id: 'orders',     label: 'Orders',     icon: ClipboardList },
     { id: 'returns',    label: 'Returns',    icon: RotateCcw },
     { id: 'promotions', label: 'Promotions', icon: Tag },
+    { id: 'banners',    label: 'Banners',    icon: Megaphone },
 ];
 
 export default function VendorDashboard() {
+    const confirm = useConfirm();
     const [searchParams, setSearchParams] = useSearchParams();
 
     // Initialise tab from URL (fallback to 'overview' for unknown values)
@@ -97,7 +101,13 @@ export default function VendorDashboard() {
     };
 
     const deleteProduct = async (id, name) => {
-        if (!confirm(`Delete "${name}"?`)) return;
+        const ok = await confirm({
+            title: 'Delete Product?',
+            message: `"${name}" will be permanently removed from your store. This cannot be undone.`,
+            confirmLabel: 'Delete Product',
+            variant: 'danger',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/products/${id}`);
             toast.success('Product deleted');
@@ -229,273 +239,273 @@ export default function VendorDashboard() {
             {/* ── Main Content ── */}
             <div className="max-w-7xl mx-auto px-4 py-8">
 
-            {/* ═══════════════════════════════════════════════
+                {/* ═══════════════════════════════════════════════
                 LOW-STOCK BANNER (always visible)
             ═══════════════════════════════════════════════ */}
-            {!bannerDismissed && lowStockAlerts.length > 0 && (
-                <LowStockBanner
-                    alerts={lowStockAlerts}
-                    onDismiss={() => setBannerDismissed(true)}
-                />
-            )}
+                {!bannerDismissed && lowStockAlerts.length > 0 && (
+                    <LowStockBanner
+                        alerts={lowStockAlerts}
+                        onDismiss={() => setBannerDismissed(true)}
+                    />
+                )}
 
 
-            {/* ═══════════════════════════════════════════════
+                {/* ═══════════════════════════════════════════════
                 TAB CONTENT
             ═══════════════════════════════════════════════ */}
 
 
-            {/* ── OVERVIEW ─────────────────────────────────── */}
-            {tab === 'overview' && (
-                <div className="space-y-6">
-                    {/* Revenue chart */}
-                    {orders.length > 0 ? (
-                        <div className="card p-6">
-                            <div className="flex items-center justify-between mb-6">
-                                <div>
-                                    <h2 className="font-bold text-lg">Revenue Over Time</h2>
-                                    <p className="text-xs text-gray-500 mt-0.5">
-                                        Total earned: LKR{' '}
-                                        {(stats?.totalRevenue || 0).toLocaleString()}
-                                    </p>
+                {/* ── OVERVIEW ─────────────────────────────────── */}
+                {tab === 'overview' && (
+                    <div className="space-y-6">
+                        {/* Revenue chart */}
+                        {orders.length > 0 ? (
+                            <div className="card p-6">
+                                <div className="flex items-center justify-between mb-6">
+                                    <div>
+                                        <h2 className="font-bold text-lg">Revenue Over Time</h2>
+                                        <p className="text-xs text-gray-500 mt-0.5">
+                                            Total earned: LKR{' '}
+                                            {(stats?.totalRevenue || 0).toLocaleString()}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="h-72 w-full">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <LineChart data={getChartData(orders)}>
+                                            <CartesianGrid
+                                                strokeDasharray="3 3"
+                                                vertical={false}
+                                                stroke="#e5e7eb"
+                                            />
+                                            <XAxis
+                                                dataKey="date"
+                                                tick={{ fill: '#6b7280', fontSize: 12 }}
+                                                axisLine={false}
+                                                tickLine={false}
+                                                dy={10}
+                                            />
+                                            <YAxis
+                                                tick={{ fill: '#6b7280', fontSize: 12 }}
+                                                axisLine={false}
+                                                tickLine={false}
+                                                dx={-10}
+                                                tickFormatter={(v) => `LKR ${v}`}
+                                            />
+                                            <Tooltip
+                                                formatter={(value) =>
+                                                    `LKR ${value.toLocaleString()}`
+                                                }
+                                            />
+                                            <Line
+                                                type="monotone"
+                                                dataKey="revenue"
+                                                stroke="#4f46e5"
+                                                strokeWidth={3}
+                                                dot={{ r: 4, fill: '#4f46e5', strokeWidth: 0 }}
+                                                activeDot={{
+                                                    r: 6,
+                                                    fill: '#4f46e5',
+                                                    stroke: '#fff',
+                                                    strokeWidth: 2,
+                                                }}
+                                            />
+                                        </LineChart>
+                                    </ResponsiveContainer>
                                 </div>
                             </div>
-                            <div className="h-72 w-full">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={getChartData(orders)}>
-                                        <CartesianGrid
-                                            strokeDasharray="3 3"
-                                            vertical={false}
-                                            stroke="#e5e7eb"
-                                        />
-                                        <XAxis
-                                            dataKey="date"
-                                            tick={{ fill: '#6b7280', fontSize: 12 }}
-                                            axisLine={false}
-                                            tickLine={false}
-                                            dy={10}
-                                        />
-                                        <YAxis
-                                            tick={{ fill: '#6b7280', fontSize: 12 }}
-                                            axisLine={false}
-                                            tickLine={false}
-                                            dx={-10}
-                                            tickFormatter={(v) => `LKR ${v}`}
-                                        />
-                                        <Tooltip
-                                            formatter={(value) =>
-                                                `LKR ${value.toLocaleString()}`
-                                            }
-                                        />
-                                        <Line
-                                            type="monotone"
-                                            dataKey="revenue"
-                                            stroke="#4f46e5"
-                                            strokeWidth={3}
-                                            dot={{ r: 4, fill: '#4f46e5', strokeWidth: 0 }}
-                                            activeDot={{
-                                                r: 6,
-                                                fill: '#4f46e5',
-                                                stroke: '#fff',
-                                                strokeWidth: 2,
-                                            }}
-                                        />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-                    ) : (
-                        <EmptyCard
-                            icon={ClipboardList}
-                            title="No sales data yet"
-                            message="Place your first sale to see revenue trends here."
-                        />
-                    )}
+                        ) : (
+                            <EmptyCard
+                                icon={ClipboardList}
+                                title="No sales data yet"
+                                message="Place your first sale to see revenue trends here."
+                            />
+                        )}
 
-                    {/* Snapshot: recent 3 orders + low stock summary */}
-                    <div className="grid md:grid-cols-2 gap-6">
-                        <div className="card p-5">
-                            <div className="flex items-center justify-between mb-3">
-                                <h3 className="font-bold text-sm">Recent Orders</h3>
-                                <button
-                                    onClick={() => setTab('orders')}
-                                    className="text-xs text-brand-600 hover:underline font-medium"
-                                >
-                                    View all →
-                                </button>
-                            </div>
-                            {orders.length === 0 ? (
-                                <p className="text-xs text-gray-500 py-3">
-                                    No orders yet.
-                                </p>
-                            ) : (
-                                <div className="space-y-2">
-                                    {orders.slice(0, 3).map((o) => (
-                                        <div
-                                            key={o._id}
-                                            className="flex items-center justify-between text-xs py-1.5 border-b last:border-0 border-gray-100"
-                                        >
-                                            <div className="min-w-0">
-                                                <p className="font-medium text-gray-900 truncate">
-                                                    {o.orderNumber}
-                                                </p>
-                                                <p className="text-gray-500 truncate">
-                                                    {o.user?.name}
+                        {/* Snapshot: recent 3 orders + low stock summary */}
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div className="card p-5">
+                                <div className="flex items-center justify-between mb-3">
+                                    <h3 className="font-bold text-sm">Recent Orders</h3>
+                                    <button
+                                        onClick={() => setTab('orders')}
+                                        className="text-xs text-brand-600 hover:underline font-medium"
+                                    >
+                                        View all →
+                                    </button>
+                                </div>
+                                {orders.length === 0 ? (
+                                    <p className="text-xs text-gray-500 py-3">
+                                        No orders yet.
+                                    </p>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {orders.slice(0, 3).map((o) => (
+                                            <div
+                                                key={o._id}
+                                                className="flex items-center justify-between text-xs py-1.5 border-b last:border-0 border-gray-100"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="font-medium text-gray-900 truncate">
+                                                        {o.orderNumber}
+                                                    </p>
+                                                    <p className="text-gray-500 truncate">
+                                                        {o.user?.name}
+                                                    </p>
+                                                </div>
+                                                <p className="font-bold text-gray-900 whitespace-nowrap ml-3">
+                                                    LKR {o.totalPrice.toLocaleString()}
                                                 </p>
                                             </div>
-                                            <p className="font-bold text-gray-900 whitespace-nowrap ml-3">
-                                                LKR {o.totalPrice.toLocaleString()}
-                                            </p>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="card p-5">
-                            <div className="flex items-center justify-between mb-3">
-                                <h3 className="font-bold text-sm">Inventory Health</h3>
-                                <button
-                                    onClick={() => setTab('products')}
-                                    className="text-xs text-brand-600 hover:underline font-medium"
-                                >
-                                    Manage →
-                                </button>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
-                            <div className="space-y-2 text-xs">
-                                <div className="flex items-center justify-between py-1.5 border-b border-gray-100">
-                                    <span className="text-gray-500">Total products</span>
-                                    <span className="font-bold text-gray-900">
+
+                            <div className="card p-5">
+                                <div className="flex items-center justify-between mb-3">
+                                    <h3 className="font-bold text-sm">Inventory Health</h3>
+                                    <button
+                                        onClick={() => setTab('products')}
+                                        className="text-xs text-brand-600 hover:underline font-medium"
+                                    >
+                                        Manage →
+                                    </button>
+                                </div>
+                                <div className="space-y-2 text-xs">
+                                    <div className="flex items-center justify-between py-1.5 border-b border-gray-100">
+                                        <span className="text-gray-500">Total products</span>
+                                        <span className="font-bold text-gray-900">
                                         {products.length}
                                     </span>
-                                </div>
-                                <div className="flex items-center justify-between py-1.5 border-b border-gray-100">
+                                    </div>
+                                    <div className="flex items-center justify-between py-1.5 border-b border-gray-100">
                                     <span className="text-gray-500">
                                         Variants needing attention
                                     </span>
-                                    <span
-                                        className={`font-bold ${
-                                            lowStockVariantCount > 0
-                                                ? 'text-red-600'
-                                                : 'text-emerald-600'
-                                        }`}
-                                    >
+                                        <span
+                                            className={`font-bold ${
+                                                lowStockVariantCount > 0
+                                                    ? 'text-red-600'
+                                                    : 'text-emerald-600'
+                                            }`}
+                                        >
                                         {lowStockVariantCount}
                                     </span>
-                                </div>
-                                <div className="flex items-center justify-between py-1.5">
+                                    </div>
+                                    <div className="flex items-center justify-between py-1.5">
                                     <span className="text-gray-500">
                                         Out-of-stock variants
                                     </span>
-                                    <span className="font-bold text-red-600">
+                                        <span className="font-bold text-red-600">
                                         {
                                             lowStockAlerts.filter(
                                                 (a) => a.severity === 'out'
                                             ).length
                                         }
                                     </span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {/* ── PRODUCTS ─────────────────────────────────── */}
-            {tab === 'products' && (
-                <div className="card p-6">
-                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                        <div>
-                            <h2 className="font-bold text-lg">
-                                My Products ({products.length})
-                            </h2>
-                            {lowStockVariantCount > 0 && (
-                                <p className="text-xs text-amber-700 mt-0.5">
-                                    ⚠️ {lowStockVariantCount} variant
-                                    {lowStockVariantCount > 1 ? 's' : ''} need attention
-                                </p>
-                            )}
+                {/* ── PRODUCTS ─────────────────────────────────── */}
+                {tab === 'products' && (
+                    <div className="card p-6">
+                        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                            <div>
+                                <h2 className="font-bold text-lg">
+                                    My Products ({products.length})
+                                </h2>
+                                {lowStockVariantCount > 0 && (
+                                    <p className="text-xs text-amber-700 mt-0.5">
+                                        ⚠️ {lowStockVariantCount} variant
+                                        {lowStockVariantCount > 1 ? 's' : ''} need attention
+                                    </p>
+                                )}
+                            </div>
+                            <button
+                                onClick={() => setShowAddProduct(true)}
+                                className="btn-primary flex items-center gap-2 text-sm"
+                            >
+                                <Plus size={16} /> Add Product
+                            </button>
                         </div>
-                        <button
-                            onClick={() => setShowAddProduct(true)}
-                            className="btn-primary flex items-center gap-2 text-sm"
-                        >
-                            <Plus size={16} /> Add Product
-                        </button>
-                    </div>
 
-                    {products.length === 0 ? (
-                        <EmptyCard
-                            icon={Boxes}
-                            title="No products yet"
-                            message="Add your first product to start selling."
-                            cta={{
-                                label: 'Add Your First Product',
-                                onClick: () => setShowAddProduct(true),
-                            }}
-                        />
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead className="bg-gray-50 text-left">
-                                <tr>
-                                    <th className="p-3">Image</th>
-                                    <th className="p-3">Name</th>
-                                    <th className="p-3">Category</th>
-                                    <th className="p-3">Price</th>
-                                    <th className="p-3">Colors</th>
-                                    <th className="p-3">Stock</th>
-                                    <th className="p-3">Status</th>
-                                    <th className="p-3 text-right">Actions</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                {products.map((p) => {
-                                    const productAlerts = lowStockAlerts.filter(
-                                        (a) =>
-                                            a.productId?.toString() ===
-                                            p._id?.toString()
-                                    );
-                                    return (
-                                        <tr
-                                            key={p._id}
-                                            className="border-b hover:bg-gray-50"
-                                        >
-                                            <td className="p-3">
-                                                <div className="relative">
-                                                    <img
-                                                        src={p.images?.[0]}
-                                                        alt=""
-                                                        className="w-12 h-14 object-cover rounded"
-                                                    />
-                                                    {p.images?.length > 1 && (
-                                                        <span className="absolute -top-1 -right-1 bg-brand-600 text-white text-[9px] font-bold px-1 rounded-full">
+                        {products.length === 0 ? (
+                            <EmptyCard
+                                icon={Boxes}
+                                title="No products yet"
+                                message="Add your first product to start selling."
+                                cta={{
+                                    label: 'Add Your First Product',
+                                    onClick: () => setShowAddProduct(true),
+                                }}
+                            />
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-gray-50 text-left">
+                                    <tr>
+                                        <th className="p-3">Image</th>
+                                        <th className="p-3">Name</th>
+                                        <th className="p-3">Category</th>
+                                        <th className="p-3">Price</th>
+                                        <th className="p-3">Colors</th>
+                                        <th className="p-3">Stock</th>
+                                        <th className="p-3">Status</th>
+                                        <th className="p-3 text-right">Actions</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {products.map((p) => {
+                                        const productAlerts = lowStockAlerts.filter(
+                                            (a) =>
+                                                a.productId?.toString() ===
+                                                p._id?.toString()
+                                        );
+                                        return (
+                                            <tr
+                                                key={p._id}
+                                                className="border-b hover:bg-gray-50"
+                                            >
+                                                <td className="p-3">
+                                                    <div className="relative">
+                                                        <img
+                                                            src={p.images?.[0]}
+                                                            alt=""
+                                                            className="w-12 h-14 object-cover rounded"
+                                                        />
+                                                        {p.images?.length > 1 && (
+                                                            <span className="absolute -top-1 -right-1 bg-brand-600 text-white text-[9px] font-bold px-1 rounded-full">
                                                                 {p.images.length}
                                                             </span>
-                                                    )}
-                                                </div>
-                                            </td>
-                                            <td className="p-3 font-medium">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    {p.name}
-                                                    {productAlerts.length > 0 && (
-                                                        <span
-                                                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                                                                productAlerts.some(
-                                                                    (a) =>
-                                                                        a.severity ===
-                                                                        'out'
-                                                                )
-                                                                    ? 'bg-red-100 text-red-700'
-                                                                    : 'bg-amber-100 text-amber-700'
-                                                            }`}
-                                                            title={productAlerts
-                                                                .map(
-                                                                    (a) =>
-                                                                        `${a.size}: ${a.stock}`
-                                                                )
-                                                                .join(', ')}
-                                                        >
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td className="p-3 font-medium">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        {p.name}
+                                                        {productAlerts.length > 0 && (
+                                                            <span
+                                                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                                                                    productAlerts.some(
+                                                                        (a) =>
+                                                                            a.severity ===
+                                                                            'out'
+                                                                    )
+                                                                        ? 'bg-red-100 text-red-700'
+                                                                        : 'bg-amber-100 text-amber-700'
+                                                                }`}
+                                                                title={productAlerts
+                                                                    .map(
+                                                                        (a) =>
+                                                                            `${a.size}: ${a.stock}`
+                                                                    )
+                                                                    .join(', ')}
+                                                            >
                                                                 {productAlerts.some(
                                                                     (a) =>
                                                                         a.severity === 'out'
@@ -503,47 +513,47 @@ export default function VendorDashboard() {
                                                                     ? '⚠️ OUT'
                                                                     : `⚠️ ${productAlerts.length} low`}
                                                             </span>
-                                                    )}
-                                                </div>
-                                            </td>
-                                            <td className="p-3">{p.category}</td>
-                                            <td className="p-3">
-                                                LKR {p.price.toLocaleString()}
-                                            </td>
-                                            <td className="p-3">
-                                                {p.colors?.length > 0 ? (
-                                                    <div className="flex items-center gap-1">
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td className="p-3">{p.category}</td>
+                                                <td className="p-3">
+                                                    LKR {p.price.toLocaleString()}
+                                                </td>
+                                                <td className="p-3">
+                                                    {p.colors?.length > 0 ? (
+                                                        <div className="flex items-center gap-1">
                                                             <span className="text-xs text-gray-600 font-medium">
                                                                 {p.colors.length}
                                                             </span>
-                                                        <span className="text-gray-400">
+                                                            <span className="text-gray-400">
                                                                 •
                                                             </span>
-                                                        <span className="text-xs text-gray-500 truncate max-w-[100px]">
+                                                            <span className="text-xs text-gray-500 truncate max-w-[100px]">
                                                                 {p.colors
                                                                     .slice(0, 2)
                                                                     .join(', ')}
-                                                            {p.colors.length > 2 &&
-                                                                '…'}
+                                                                {p.colors.length > 2 &&
+                                                                    '…'}
                                                             </span>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-xs text-gray-400">
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-xs text-gray-400">
                                                             —
                                                         </span>
-                                                )}
-                                            </td>
-                                            <td
-                                                className={`p-3 font-medium ${
-                                                    p.totalStock < 5
-                                                        ? 'text-red-500'
-                                                        : ''
-                                                }`}
-                                            >
-                                                {p.totalStock}{' '}
-                                                {p.totalStock < 5 && '⚠️'}
-                                            </td>
-                                            <td className="p-3">
+                                                    )}
+                                                </td>
+                                                <td
+                                                    className={`p-3 font-medium ${
+                                                        p.totalStock < 5
+                                                            ? 'text-red-500'
+                                                            : ''
+                                                    }`}
+                                                >
+                                                    {p.totalStock}{' '}
+                                                    {p.totalStock < 5 && '⚠️'}
+                                                </td>
+                                                <td className="p-3">
                                                     <span
                                                         className={`text-xs ${
                                                             p.isActive
@@ -555,127 +565,130 @@ export default function VendorDashboard() {
                                                             ? '● Active'
                                                             : '● Hidden'}
                                                     </span>
-                                            </td>
-                                            <td className="p-3 text-right space-x-2">
-                                                <button
-                                                    onClick={() =>
-                                                        setEditingProduct(p)
-                                                    }
-                                                    className="text-blue-600 hover:text-blue-800"
-                                                >
-                                                    <Edit2 size={16} />
-                                                </button>
-                                                <button
-                                                    onClick={() =>
-                                                        deleteProduct(p._id, p.name)
-                                                    }
-                                                    className="text-red-500 hover:text-red-700"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {/* ── ORDERS ───────────────────────────────────── */}
-            {tab === 'orders' && (
-                <div className="card p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="font-bold text-lg">All Orders ({orders.length})</h2>
+                                                </td>
+                                                <td className="p-3 text-right space-x-2">
+                                                    <button
+                                                        onClick={() =>
+                                                            setEditingProduct(p)
+                                                        }
+                                                        className="text-blue-600 hover:text-blue-800"
+                                                    >
+                                                        <Edit2 size={16} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() =>
+                                                            deleteProduct(p._id, p.name)
+                                                        }
+                                                        className="text-red-500 hover:text-red-700"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
+                )}
 
-                    {orders.length === 0 ? (
-                        <EmptyCard
-                            icon={ClipboardList}
-                            title="No orders yet"
-                            message="Orders containing your products will appear here."
-                        />
-                    ) : (
-                        <div className="space-y-3">
-                            {orders.map((o) => (
-                                <div
-                                    key={o._id}
-                                    className="border rounded-lg p-4 flex flex-wrap gap-4 justify-between items-center hover:border-brand-200 transition"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="font-medium text-sm">
-                                            {o.orderNumber}
-                                        </p>
-                                        <p className="text-xs text-gray-500">
-                                            {o.user?.name} • {o.shippingAddress.city}
-                                        </p>
-                                        <p className="text-xs text-gray-500">
-                                            {new Date(o.createdAt).toLocaleString()}
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <p className="font-bold text-sm">
-                                            LKR {o.totalPrice.toLocaleString()}
-                                        </p>
-                                        <select
-                                            value={o.status}
-                                            onChange={(e) =>
-                                                updateOrderStatus(o._id, e.target.value)
-                                            }
-                                            className="input-field text-sm py-1.5"
-                                        >
-                                            {[
-                                                'Pending',
-                                                'Processing',
-                                                'Shipped',
-                                                'Delivered',
-                                                'Cancelled',
-                                            ].map((s) => (
-                                                <option key={s}>{s}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                </div>
-                            ))}
+                {/* ── ORDERS ───────────────────────────────────── */}
+                {tab === 'orders' && (
+                    <div className="card p-6">
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className="font-bold text-lg">All Orders ({orders.length})</h2>
                         </div>
-                    )}
-                </div>
-            )}
 
-            {/* ── RETURNS ──────────────────────────────────── */}
-            {tab === 'returns' && <VendorReturns />}
+                        {orders.length === 0 ? (
+                            <EmptyCard
+                                icon={ClipboardList}
+                                title="No orders yet"
+                                message="Orders containing your products will appear here."
+                            />
+                        ) : (
+                            <div className="space-y-3">
+                                {orders.map((o) => (
+                                    <div
+                                        key={o._id}
+                                        className="border rounded-lg p-4 flex flex-wrap gap-4 justify-between items-center hover:border-brand-200 transition"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="font-medium text-sm">
+                                                {o.orderNumber}
+                                            </p>
+                                            <p className="text-xs text-gray-500">
+                                                {o.user?.name} • {o.shippingAddress.city}
+                                            </p>
+                                            <p className="text-xs text-gray-500">
+                                                {new Date(o.createdAt).toLocaleString()}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <p className="font-bold text-sm">
+                                                LKR {o.totalPrice.toLocaleString()}
+                                            </p>
+                                            <select
+                                                value={o.status}
+                                                onChange={(e) =>
+                                                    updateOrderStatus(o._id, e.target.value)
+                                                }
+                                                className="input-field text-sm py-1.5"
+                                            >
+                                                {[
+                                                    'Pending',
+                                                    'Processing',
+                                                    'Shipped',
+                                                    'Delivered',
+                                                    'Cancelled',
+                                                ].map((s) => (
+                                                    <option key={s}>{s}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
 
-            {/* ── PROMOTIONS ───────────────────────────────── */}
-            {tab === 'promotions' && <PromotionsTab />}
+                {/* ── RETURNS ──────────────────────────────────── */}
+                {tab === 'returns' && <VendorReturns />}
 
-            {/* ═══════════════════════════════════════════════
+                {/* ── PROMOTIONS ───────────────────────────────── */}
+                {tab === 'promotions' && <PromotionsTab />}
+
+                {/* ── BANNERS ──────────────────────────────────── */}
+                {tab === 'banners' && <PromoBannersTab />}
+
+                {/* ═══════════════════════════════════════════════
                 MODALS
             ═══════════════════════════════════════════════ */}
-            {showAddProduct && (
-                <ProductFormModal
-                    mode="create"
-                    vendorId={vendor._id}
-                    onClose={() => setShowAddProduct(false)}
-                    onSaved={() => {
-                        setShowAddProduct(false);
-                        loadDashboard();
-                    }}
-                />
-            )}
-            {editingProduct && (
-                <ProductFormModal
-                    mode="edit"
-                    product={editingProduct}
-                    onClose={() => setEditingProduct(null)}
-                    onSaved={() => {
-                        setEditingProduct(null);
-                        loadDashboard();
-                    }}
-                />
-            )}
-        </div>
+                {showAddProduct && (
+                    <ProductFormModal
+                        mode="create"
+                        vendorId={vendor._id}
+                        onClose={() => setShowAddProduct(false)}
+                        onSaved={() => {
+                            setShowAddProduct(false);
+                            loadDashboard();
+                        }}
+                    />
+                )}
+                {editingProduct && (
+                    <ProductFormModal
+                        mode="edit"
+                        product={editingProduct}
+                        onClose={() => setEditingProduct(null)}
+                        onSaved={() => {
+                            setEditingProduct(null);
+                            loadDashboard();
+                        }}
+                    />
+                )}
+            </div>
         </div>
     );
 }

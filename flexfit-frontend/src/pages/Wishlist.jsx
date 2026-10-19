@@ -7,8 +7,10 @@ import { useWishlist } from '../context/WishlistContext';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
 import Breadcrumbs from '../components/Breadcrumbs';
+import { useConfirm } from '../context/ConfirmContext';
 
 export default function Wishlist() {
+    const confirm = useConfirm();
     const {
         wishlists, loading, createWishlist, deleteWishlist,
         updateWishlist, removeItem, toggleShare,
@@ -203,8 +205,14 @@ export default function Wishlist() {
                                             <Edit2 size={15} />
                                         </button>
                                         <button
-                                            onClick={() => {
-                                                if (confirm(`Delete "${w.name}"?`)) deleteWishlist(w._id);
+                                            onClick={async () => {
+                                                const ok = await confirm({
+                                                    title: `Delete "${w.name}"?`,
+                                                    message: 'This wishlist and all its items will be permanently deleted.',
+                                                    confirmLabel: 'Delete Wishlist',
+                                                    variant: 'danger',
+                                                });
+                                                if (ok) deleteWishlist(w._id);
                                             }}
                                             className="p-1.5 text-gray-500 hover:text-red-600 rounded-lg hover:bg-gray-100 transition"
                                             title="Delete"

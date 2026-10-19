@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import Loader from '../components/Loader';
 import toast from 'react-hot-toast';
 import Breadcrumbs from '../components/Breadcrumbs';
+import { useConfirm } from '../context/ConfirmContext';
 
 // ═══════════════════════════════════════════════════════════════
 // Inline brand icons — lucide-react removed these due to
@@ -340,6 +341,7 @@ export default function About() {
 // Admin editor modal
 // ═══════════════════════════════════════════════════════════════
 function AboutEditor({ initial, onClose, onSaved }) {
+    const confirm = useConfirm();
     const [form, setForm] = useState({
         title: initial.title || '',
         tagline: initial.tagline || '',
@@ -407,11 +409,16 @@ function AboutEditor({ initial, onClose, onSaved }) {
     };
 
     const handleReset = async () => {
-        if (!confirm('Reset About page to defaults? All custom content will be lost.'))
-            return;
+        const ok = await confirm({
+            title: 'Reset About Page?',
+            message: 'All custom content will be permanently lost and replaced with default values. This action cannot be undone.',
+            confirmLabel: 'Reset to Defaults',
+            variant: 'warning',
+        });
+        if (!ok) return;
         try {
             const { data } = await api.post('/about/reset');
-            toast.success('Reset to defaults');
+            toast.success('About page reset to defaults');
             onSaved(data.about);
         } catch {
             toast.error('Reset failed');

@@ -1,15 +1,17 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ShoppingBag, User, LogOut, Menu, Store, Sparkles, Heart, X, ChevronRight } from 'lucide-react';
-import UserAvatar from './UserAvatar';
+
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export default function Navbar() {
     const { user, logout } = useAuth();
     const { itemCount, setDrawerOpen } = useCart();
     const [menuOpen, setMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
+    const [profileOpen, setProfileOpen] = useState(false);
+    const profileRef = useRef(null);
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -23,7 +25,21 @@ export default function Navbar() {
     // Close mobile menu on route change
     useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
+    // Close profile dropdown on outside click
+    useEffect(() => {
+        const handler = (e) => {
+            if (profileRef.current && !profileRef.current.contains(e.target)) {
+                setProfileOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, []);
+
     const isActive = (path) => location.pathname === path;
+
+    // Get user initials
+    const getInitials = (name = '') => name.split(' ').filter(Boolean).map(p => p[0].toUpperCase()).slice(0, 2).join('') || '?';
 
     const navLink = (to, label, icon) => (
         <Link
@@ -62,7 +78,6 @@ export default function Navbar() {
 
                         {/* ── Desktop Nav ── */}
                         <div className="hidden md:flex items-center gap-7">
-                            {user && <UserAvatar user={user} />}
                             {user?.role === 'vendor' && navLink('/vendor', 'Dashboard', <Store size={15} />)}
                             {user?.role === 'admin' && navLink('/admin', 'Dashboard', null)}
                             {navLink('/products', 'Shop', null)}
@@ -79,9 +94,6 @@ export default function Navbar() {
                                 </span>
                             </Link>
 
-                            {user && navLink('/orders', 'Orders', null)}
-                            {user && navLink('/wishlist', 'Wishlist', <Heart size={14} />)}
-                            {user && navLink('/returns', 'Returns', null)}
                         </div>
 
                         {/* ── Right Actions ── */}
@@ -102,15 +114,71 @@ export default function Navbar() {
 
                             {/* User area (desktop) */}
                             {user ? (
-                                <div className="hidden md:flex items-center gap-3">
+                                <div className="hidden md:flex items-center gap-2" ref={profileRef}>
+                                    {/* Profile pill button */}
                                     <button
-                                        onClick={logout}
-                                        className="flex items-center gap-1.5 p-2 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all text-xs font-semibold"
-                                        title="Sign out"
+                                        id="navbar-profile-btn"
+                                        onClick={() => setProfileOpen(prev => !prev)}
+                                        className={`flex items-center gap-2 px-2 py-1.5 rounded-xl border transition-all duration-200 ${
+                                            profileOpen
+                                                ? 'border-brand-300 bg-brand-50 shadow-sm'
+                                                : 'border-transparent hover:border-gray-200 hover:bg-gray-50'
+                                        }`}
                                     >
-                                        <LogOut size={17} />
-                                        <span>Sign out</span>
+                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-md shadow-brand-300/40">
+                                            {getInitials(user.name)}
+                                        </div>
+                                        <span className="text-sm font-semibold text-gray-800 max-w-[100px] truncate">{user.name}</span>
+                                        <ChevronRight size={14} className={`text-gray-400 transition-transform duration-200 ${profileOpen ? 'rotate-90' : ''}`} />
                                     </button>
+
+                                    {/* Profile dropdown */}
+                                    {profileOpen && (
+                                        <div className="absolute top-[62px] right-4 w-56 bg-white rounded-2xl shadow-xl shadow-gray-200/80 border border-gray-100 overflow-hidden z-50 animate-[fadeSlideDown_0.18s_ease]">
+                                            {/* User info */}
+                                            <div className="px-4 py-3 bg-gradient-to-r from-brand-50 to-purple-50 border-b border-gray-100">
+                                                <p className="text-sm font-bold text-gray-900 truncate">{user.name}</p>
+                                                <p className="text-xs text-gray-500 capitalize">{user.role}</p>
+                                            </div>
+                                            {/* Links */}
+                                            <div className="p-2 space-y-0.5">
+                                                <Link
+                                                    to="/profile"
+                                                    onClick={() => setProfileOpen(false)}
+                                                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-700 transition-all"
+                                                >
+                                                    <User size={15} className="text-gray-400" />
+                                                    My Profile
+                                                </Link>
+                                                <Link
+                                                    to="/orders"
+                                                    onClick={() => setProfileOpen(false)}
+                                                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-700 transition-all"
+                                                >
+                                                    <ShoppingBag size={15} className="text-gray-400" />
+                                                    My Orders
+                                                </Link>
+                                                <Link
+                                                    to="/wishlist"
+                                                    onClick={() => setProfileOpen(false)}
+                                                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-700 transition-all"
+                                                >
+                                                    <Heart size={15} className="text-gray-400" />
+                                                    Wishlist
+                                                </Link>
+                                            </div>
+                                            {/* Sign out */}
+                                            <div className="p-2 border-t border-gray-100">
+                                                <button
+                                                    onClick={() => { setProfileOpen(false); logout(); }}
+                                                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50 transition-all"
+                                                >
+                                                    <LogOut size={15} />
+                                                    Sign out
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             ) : (
                                 <div className="hidden md:flex items-center gap-2">

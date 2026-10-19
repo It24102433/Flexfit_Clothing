@@ -3,6 +3,7 @@ import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
+import { ConfirmProvider } from './context/ConfirmContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
@@ -32,6 +33,7 @@ export default function App() {
     return (
         <BrowserRouter>
             <AuthProvider>
+                <ConfirmProvider>
                 <WishlistProvider>
                     <CartProvider>
                         <Toaster position="top-right" />
@@ -135,6 +137,7 @@ export default function App() {
                         </div>
                     </CartProvider>
                 </WishlistProvider>
+                </ConfirmProvider>
             </AuthProvider>
         </BrowserRouter>
     );

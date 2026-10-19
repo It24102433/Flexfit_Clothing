@@ -41,6 +41,7 @@ app.use('/api/promotions', require('./routes/promotionRoutes'));
 app.use('/api/chat', require('./routes/chatbotRoutes'));
 app.use('/api/wishlists', require('./routes/wishlistRoutes'));
 app.use('/api/about', require('./routes/aboutRoutes'));
+app.use('/api/banners', require('./routes/promoBannerRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);

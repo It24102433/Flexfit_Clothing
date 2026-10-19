@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useConfirm } from '../context/ConfirmContext';
 import {
     Users, Package, ShoppingBag, RotateCcw,
-    Plus, Edit2, Trash2, X, Loader2, Save, Upload, Tag
+    Plus, Edit2, Trash2, X, Loader2, Save, Upload, Tag, Megaphone
 } from 'lucide-react';
 import api, { uploadImages } from '../services/api';
 import Loader from '../components/Loader';
@@ -14,9 +15,11 @@ const TABS = [
     { id: 'orders', label: 'Orders', icon: ShoppingBag },
     { id: 'returns', label: 'Returns', icon: RotateCcw },
     { id: 'promotions', label: 'Promotions', icon: Tag },
+    { id: 'banners', label: 'Banners', icon: Megaphone },
 ];
 
 import PromotionsTab from '../components/PromotionsTab';
+import PromoBannersTab from '../components/PromoBannersTab';
 import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function AdminDashboard() {
@@ -78,6 +81,7 @@ export default function AdminDashboard() {
                 {tab === 'orders' && <OrdersTab />}
                 {tab === 'returns' && <ReturnsTab />}
                 {tab === 'promotions' && <PromotionsTab />}
+                {tab === 'banners' && <PromoBannersTab />}
             </div>
         </div>
     );
@@ -87,6 +91,7 @@ export default function AdminDashboard() {
 // USERS TAB
 // ═══════════════════════════════════════════════════════════════
 function UsersTab() {
+    const confirm = useConfirm();
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [editing, setEditing] = useState(null);
@@ -104,7 +109,13 @@ function UsersTab() {
     useEffect(() => { load(); }, []);
 
     const del = async (id, name) => {
-        if (!confirm(`Delete user "${name}"? This cannot be undone.`)) return;
+        const ok = await confirm({
+            title: 'Delete User Account?',
+            message: `"${name}"'s account will be permanently deleted. This action cannot be undone.`,
+            confirmLabel: 'Delete User',
+            variant: 'danger',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/admin/users/${id}`);
             toast.success('User deleted');
@@ -313,6 +324,7 @@ function UserModal({ user, onClose, onSave }) {
 // PRODUCTS TAB
 // ═══════════════════════════════════════════════════════════════
 function ProductsTab() {
+    const confirm = useConfirm();
     const [products, setProducts] = useState([]);
     const [vendors, setVendors] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -335,13 +347,19 @@ function ProductsTab() {
     useEffect(() => { load(); }, []);
 
     const del = async (id, name) => {
-        if (!confirm(`Delete "${name}"?`)) return;
+        const ok = await confirm({
+            title: 'Delete Product?',
+            message: `"${name}" will be permanently removed from the catalog.`,
+            confirmLabel: 'Delete Product',
+            variant: 'danger',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/admin/products/${id}`);
-            toast.success('Deleted');
+            toast.success('Product deleted successfully');
             load();
         } catch {
-            toast.error('Failed');
+            toast.error('Failed to delete product');
         }
     };
 
@@ -991,6 +1009,7 @@ function ProductCreateModal({ vendors, onClose, onSave }) {
 // ORDERS TAB
 // ═══════════════════════════════════════════════════════════════
 function OrdersTab() {
+    const confirm = useConfirm();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -1008,21 +1027,27 @@ function OrdersTab() {
     const updateStatus = async (id, status) => {
         try {
             await api.put(`/admin/orders/${id}`, { status });
-            toast.success('Updated');
+            toast.success('Order status updated');
             load();
         } catch {
-            toast.error('Failed');
+            toast.error('Failed to update status');
         }
     };
 
     const del = async (id, num) => {
-        if (!confirm(`Delete order ${num}?`)) return;
+        const ok = await confirm({
+            title: 'Delete Order?',
+            message: `Order #${num} will be permanently removed. This action cannot be undone.`,
+            confirmLabel: 'Delete Order',
+            variant: 'danger',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/admin/orders/${id}`);
-            toast.success('Deleted');
+            toast.success('Order deleted successfully');
             load();
         } catch {
-            toast.error('Failed');
+            toast.error('Failed to delete order');
         }
     };
 
@@ -1094,6 +1119,7 @@ function OrdersTab() {
 // RETURNS TAB
 // ═══════════════════════════════════════════════════════════════
 function ReturnsTab() {
+    const confirm = useConfirm();
     const [returns, setReturns] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -1111,21 +1137,27 @@ function ReturnsTab() {
     const update = async (id, status) => {
         try {
             await api.put(`/admin/returns/${id}`, { status });
-            toast.success('Updated');
+            toast.success('Return status updated');
             load();
         } catch {
-            toast.error('Failed');
+            toast.error('Failed to update status');
         }
     };
 
     const del = async (id, num) => {
-        if (!confirm(`Delete return ${num}?`)) return;
+        const ok = await confirm({
+            title: 'Delete Return Request?',
+            message: `Return #${num} will be permanently removed. This action cannot be undone.`,
+            confirmLabel: 'Delete Return',
+            variant: 'danger',
+        });
+        if (!ok) return;
         try {
             await api.delete(`/admin/returns/${id}`);
-            toast.success('Deleted');
+            toast.success('Return deleted successfully');
             load();
         } catch {
-            toast.error('Failed');
+            toast.error('Failed to delete return');
         }
     };
 
